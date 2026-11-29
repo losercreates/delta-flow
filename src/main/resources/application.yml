@@ -61,6 +61,22 @@ deltaflow:
   webhook:
     secret: ${DELTAFLOW_WEBHOOK_SECRET:deltaflow-webhook-secret-key-default}
     timestamp-tolerance-seconds: ${DELTAFLOW_WEBHOOK_TIMESTAMP_TOLERANCE:300}
+  security:
+    # When true, rejects unauthenticated requests with HTTP 401; when false, permissive test principal is assigned
+    enforce-auth: ${DELTAFLOW_ENFORCE_AUTH:false}
+    jwt:
+      # Cryptographic HMAC-SHA256 signing secret for operator bearer tokens (min 256 bits)
+      secret: ${DELTAFLOW_JWT_SECRET:deltaflow-super-secret-jwt-signing-key-for-operators-256bit}
+      # Lifespan of issued operator JWT tokens in seconds
+      expiration-seconds: ${DELTAFLOW_JWT_EXPIRATION_SECONDS:3600}
+      clock-skew-seconds: ${DELTAFLOW_JWT_CLOCK_SKEW_SECONDS:60}
+    rate-limit:
+      # Master toggle for Redisson distributed token-bucket rate limiter per tenant
+      enabled: ${DELTAFLOW_RATE_LIMIT_ENABLED:true}
+      # Sustained requests permitted per second per tenant
+      default-rate: ${DELTAFLOW_RATE_LIMIT_DEFAULT_RATE:100}
+      # Maximum burst token capacity per tenant partition
+      default-burst: ${DELTAFLOW_RATE_LIMIT_DEFAULT_BURST:200}
 
 server:
   port: 8080

@@ -17,7 +17,7 @@
 
 **Purpose**: Verify local developer toolchain and environment prerequisites.
 
-- [ ] T001 Verify local toolchain readiness (Node.js 20+, npm 10+, Java 21 Temurin, Maven 3.9+, Docker Compose v2) in workspace environment
+- [X] T001 Verify local toolchain readiness (Node.js 20+, npm 10+, Java 21 Temurin, Maven 3.9+, Docker Compose v2) in workspace environment
 
 ---
 
@@ -37,12 +37,12 @@
 
 ### Tests for User Story 1
 
-- [ ] T002 [P] [US1] Create CI workflow validation script in `scripts/validate-ci-workflow.py` to verify YAML syntax and validate that `frontend-build` runs in parallel with `lint-and-compile` per `specs/012-production-hardening-ci/contracts/ci-workflow-spec.yaml`
+- [X] T002 [P] [US1] Create CI workflow validation script in `scripts/validate-ci-workflow.py` to verify YAML syntax and validate that `frontend-build` runs in parallel with `lint-and-compile` per `specs/012-production-hardening-ci/contracts/ci-workflow-spec.yaml`
 
 ### Implementation for User Story 1
 
-- [ ] T003 [P] [US1] Update GitHub Actions workflow in `.github/workflows/ci.yml` adding parallel `frontend-build` job with `node-version: '20'`, `cache: 'npm'`, `cache-dependency-path: frontend/package-lock.json`, `working-directory: frontend`, `npm ci`, and `npm run build`
-- [ ] T004 [US1] Execute CI workflow verification script via `python3 scripts/validate-ci-workflow.py` to confirm schema validity and job execution graph
+- [X] T003 [P] [US1] Update GitHub Actions workflow in `.github/workflows/ci.yml` adding parallel `frontend-build` job with `node-version: '20'`, `cache: 'npm'`, `cache-dependency-path: frontend/package-lock.json`, `working-directory: frontend`, `npm ci`, and `npm run build`
+- [X] T004 [US1] Execute CI workflow verification script via `python3 scripts/validate-ci-workflow.py` to confirm schema validity and job execution graph
 
 **Checkpoint**: At this point, User Story 1 is fully functional and independently verified.
 
@@ -56,12 +56,12 @@
 
 ### Tests for User Story 2
 
-- [ ] T005 [P] [US2] Create Nginx configuration verification script in `scripts/validate-nginx-conf.sh` checking exact match `location = /api/v1/dashboard/stream`, `proxy_buffering off;`, `proxy_cache off;`, `chunked_transfer_encoding on;`, and `proxy_read_timeout 86400s;` per `specs/012-production-hardening-ci/contracts/nginx-routing-spec.conf`
+- [X] T005 [P] [US2] Create Nginx configuration verification script in `scripts/validate-nginx-conf.sh` checking exact match `location = /api/v1/dashboard/stream`, `proxy_buffering off;`, `proxy_cache off;`, `chunked_transfer_encoding on;`, and `proxy_read_timeout 86400s;` per `specs/012-production-hardening-ci/contracts/nginx-routing-spec.conf`
 
 ### Implementation for User Story 2
 
-- [ ] T006 [P] [US2] Update reverse proxy routing in `frontend/nginx.conf` adding dedicated `location = /api/v1/dashboard/stream` with `proxy_buffering off;`, `proxy_cache off;`, `chunked_transfer_encoding on;`, `proxy_read_timeout 86400s;`, and `proxy_send_timeout 86400s;`
-- [ ] T007 [US2] Execute Nginx configuration verification script via `bash scripts/validate-nginx-conf.sh` to validate syntax and streaming directives
+- [X] T006 [P] [US2] Update reverse proxy routing in `frontend/nginx.conf` adding dedicated `location = /api/v1/dashboard/stream` with `proxy_buffering off;`, `proxy_cache off;`, `chunked_transfer_encoding on;`, `proxy_read_timeout 86400s;`, and `proxy_send_timeout 86400s;`
+- [X] T007 [US2] Execute Nginx configuration verification script via `bash scripts/validate-nginx-conf.sh` to validate syntax and streaming directives
 
 **Checkpoint**: At this point, User Stories 1 AND 2 are both functional and testable independently.
 
@@ -75,9 +75,9 @@
 
 ### Implementation for User Story 3
 
-- [ ] T008 [P] [US3] Update `src/main/resources/application.yml` explicitly documenting all `deltaflow.security.*` properties with constraints: `enforce-auth: ${DELTAFLOW_ENFORCE_AUTH:false}` (`boolean`), `jwt.secret: ${DELTAFLOW_JWT_SECRET:deltaflow-super-secret-jwt-signing-key-for-operators-256bit}` (`string`, min 256 bits), `jwt.expiration-seconds: ${DELTAFLOW_JWT_EXPIRATION_SECONDS:3600}` (`long`), `rate-limit.enabled: ${DELTAFLOW_RATE_LIMIT_ENABLED:true}` (`boolean`), `rate-limit.default-rate: ${DELTAFLOW_RATE_LIMIT_DEFAULT_RATE:100}` (`long`), `rate-limit.default-burst: ${DELTAFLOW_RATE_LIMIT_DEFAULT_BURST:200}` (`long`) per `specs/012-production-hardening-ci/contracts/security-config-spec.yaml`
-- [ ] T009 [P] [US3] Update `docker-compose.yml` adding `DELTAFLOW_ENFORCE_AUTH`, `DELTAFLOW_JWT_SECRET`, `DELTAFLOW_RATE_LIMIT_ENABLED`, `DELTAFLOW_RATE_LIMIT_DEFAULT_RATE`, and `DELTAFLOW_RATE_LIMIT_DEFAULT_BURST` environment variable bindings under `deltaflow-backend` service
-- [ ] T010 [US3] Verify dynamic security property overrides by executing rate limiting integration test `mvn test -Dtest=TenantRateLimitingIntegrationTest -B` with environment variable overrides
+- [X] T008 [P] [US3] Update `src/main/resources/application.yml` explicitly documenting all `deltaflow.security.*` properties with constraints: `enforce-auth: ${DELTAFLOW_ENFORCE_AUTH:false}` (`boolean`), `jwt.secret: ${DELTAFLOW_JWT_SECRET:deltaflow-super-secret-jwt-signing-key-for-operators-256bit}` (`string`, min 256 bits), `jwt.expiration-seconds: ${DELTAFLOW_JWT_EXPIRATION_SECONDS:3600}` (`long`), `rate-limit.enabled: ${DELTAFLOW_RATE_LIMIT_ENABLED:true}` (`boolean`), `rate-limit.default-rate: ${DELTAFLOW_RATE_LIMIT_DEFAULT_RATE:100}` (`long`), `rate-limit.default-burst: ${DELTAFLOW_RATE_LIMIT_DEFAULT_BURST:200}` (`long`) per `specs/012-production-hardening-ci/contracts/security-config-spec.yaml`
+- [X] T009 [P] [US3] Update `docker-compose.yml` adding `DELTAFLOW_ENFORCE_AUTH`, `DELTAFLOW_JWT_SECRET`, `DELTAFLOW_RATE_LIMIT_ENABLED`, `DELTAFLOW_RATE_LIMIT_DEFAULT_RATE`, and `DELTAFLOW_RATE_LIMIT_DEFAULT_BURST` environment variable bindings under `deltaflow-backend` service
+- [X] T010 [US3] Verify dynamic security property overrides by executing rate limiting integration test `mvn test -Dtest=TenantRateLimitingIntegrationTest -B` with environment variable overrides
 
 **Checkpoint**: All three user stories are complete, independently functional, and verified.
 
@@ -87,9 +87,9 @@
 
 **Purpose**: End-to-end regression testing, production asset build verification, and quickstart validation.
 
-- [ ] T011 [P] Execute local frontend production build `npm run build` in `frontend/` to confirm zero TypeScript compilation or lint errors under `noUnusedLocals: true`
-- [ ] T012 Execute full backend regression test suite `mvn test -B` verifying zero regression across all 109 Testcontainers integration tests
-- [ ] T013 Run quickstart validation scenarios 1 through 5 per `specs/012-production-hardening-ci/quickstart.md`
+- [X] T011 [P] Execute local frontend production build `npm run build` in `frontend/` to confirm zero TypeScript compilation or lint errors under `noUnusedLocals: true`
+- [X] T012 Execute full backend regression test suite `mvn test -B` verifying zero regression across all 109 Testcontainers integration tests
+- [X] T013 Run quickstart validation scenarios 1 through 5 per `specs/012-production-hardening-ci/quickstart.md`
 
 ---
 

@@ -60,7 +60,7 @@ Validate the Nginx reverse proxy syntax and test unbuffered streaming.
 
 ```bash
 # 1. Test Nginx syntax using Docker Nginx container
-docker run --rm -v $(pwd)/frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro nginx:1.27-alpine nginx -t
+docker run --rm --add-host deltaflow-backend:127.0.0.1 -v $(pwd)/frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro nginx:1.27-alpine nginx -t
 
 # 2. Build and start production stack
 docker compose build deltaflow-backend deltaflow-frontend

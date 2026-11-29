@@ -131,6 +131,12 @@ services:
       REDIS_URL: redis://deltaflow-redis:6379
       SPRING_KAFKA_BOOTSTRAP_SERVERS: deltaflow-kafka:29092
       DELTAFLOW_KAFKA_ENABLED: "true"
+      # Security & Rate Limiting Environment Bindings
+      DELTAFLOW_ENFORCE_AUTH: ${DELTAFLOW_ENFORCE_AUTH:-false}
+      DELTAFLOW_JWT_SECRET: ${DELTAFLOW_JWT_SECRET:-deltaflow-super-secret-jwt-signing-key-for-operators-256bit}
+      DELTAFLOW_RATE_LIMIT_ENABLED: ${DELTAFLOW_RATE_LIMIT_ENABLED:-true}
+      DELTAFLOW_RATE_LIMIT_DEFAULT_RATE: ${DELTAFLOW_RATE_LIMIT_DEFAULT_RATE:-100}
+      DELTAFLOW_RATE_LIMIT_DEFAULT_BURST: ${DELTAFLOW_RATE_LIMIT_DEFAULT_BURST:-200}
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,metrics,prometheus
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:---enable-preview -Xms512m -Xmx1024m}
