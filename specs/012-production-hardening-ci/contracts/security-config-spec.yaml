@@ -1,0 +1,40 @@
+# Security Configuration Contract Specification
+# Target: src/main/resources/application.yml & docker-compose.yml
+
+properties:
+  deltaflow.security.enforce-auth:
+    type: boolean
+    default: false
+    env_var: DELTAFLOW_ENFORCE_AUTH
+    description: "Enforce strict JWT/API-key authentication across all API endpoints"
+
+  deltaflow.security.jwt.secret:
+    type: string
+    min_length: 32
+    default: "deltaflow-super-secret-jwt-signing-key-for-operators-256bit"
+    env_var: DELTAFLOW_JWT_SECRET
+    description: "Cryptographic HMAC-SHA256 signing secret for operator bearer tokens"
+
+  deltaflow.security.jwt.expiration-seconds:
+    type: integer
+    default: 3600
+    env_var: DELTAFLOW_JWT_EXPIRATION_SECONDS
+    description: "Lifespan of issued operator JWT tokens in seconds"
+
+  deltaflow.security.rate-limit.enabled:
+    type: boolean
+    default: true
+    env_var: DELTAFLOW_RATE_LIMIT_ENABLED
+    description: "Enable Redisson distributed token-bucket rate limiter per tenant"
+
+  deltaflow.security.rate-limit.default-rate:
+    type: integer
+    default: 100
+    env_var: DELTAFLOW_RATE_LIMIT_DEFAULT_RATE
+    description: "Sustained requests permitted per second per tenant"
+
+  deltaflow.security.rate-limit.default-burst:
+    type: integer
+    default: 200
+    env_var: DELTAFLOW_RATE_LIMIT_DEFAULT_BURST
+    description: "Maximum burst token capacity per tenant partition"

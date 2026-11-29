@@ -1,0 +1,40 @@
+# CI Workflow Contract Specification
+name: DeltaFlow CI
+
+triggers:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  lint-and-compile:
+    runner: ubuntu-latest
+    runtime: java-21-temurin
+    command: mvn clean compile -B
+
+  frontend-build:
+    runner: ubuntu-latest
+    runtime: node-20
+    cache: npm
+    cache_path: frontend/package-lock.json
+    working_directory: frontend
+    steps:
+      - name: install
+        command: npm ci
+      - name: build-and-typecheck
+        command: npm run build
+
+  test:
+    needs: [lint-and-compile]
+    runner: ubuntu-latest
+    runtime: java-21-temurin
+    command: mvn test -B
+    artifacts: target/surefire-reports/
+
+  package:
+    needs: [test]
+    runner: ubuntu-latest
+    runtime: java-21-temurin
+    command: mvn package -DskipTests -B
+    artifacts: target/*.jar
