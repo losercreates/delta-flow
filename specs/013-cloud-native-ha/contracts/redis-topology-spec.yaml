@@ -1,0 +1,68 @@
+# Redis Multi-Topology Configuration Contract Specification
+# Target: io.deltaflow.common.redis.RedissonConfig / application.yml
+
+topologies:
+  standalone:
+    redisson_method: useSingleServer()
+    required_properties:
+      - deltaflow.redis.address
+    optional_properties:
+      - deltaflow.redis.password
+
+  sentinel:
+    redisson_method: useSentinelServers()
+    required_properties:
+      - deltaflow.redis.sentinel.master-name
+      - deltaflow.redis.sentinel.nodes
+    optional_properties:
+      - deltaflow.redis.password
+      - deltaflow.redis.sentinel.scan-interval-ms (default: 2000)
+
+  cluster:
+    redisson_method: useClusterServers()
+    required_properties:
+      - deltaflow.redis.cluster.nodes
+    optional_properties:
+      - deltaflow.redis.password
+      - deltaflow.redis.cluster.scan-interval-ms (default: 2000)
+
+properties:
+  deltaflow.redis.topology:
+    type: enum [STANDALONE, SENTINEL, CLUSTER]
+    default: STANDALONE
+    env_var: DELTAFLOW_REDIS_TOPOLOGY
+
+  deltaflow.redis.address:
+    type: string
+    default: "redis://localhost:6379"
+    env_var: REDIS_URL
+
+  deltaflow.redis.password:
+    type: string
+    default: ""
+    env_var: DELTAFLOW_REDIS_PASSWORD
+
+  deltaflow.redis.sentinel.master-name:
+    type: string
+    default: "mymaster"
+    env_var: DELTAFLOW_REDIS_SENTINEL_MASTER
+
+  deltaflow.redis.sentinel.nodes:
+    type: string
+    default: ""
+    env_var: DELTAFLOW_REDIS_SENTINEL_NODES
+
+  deltaflow.redis.sentinel.scan-interval-ms:
+    type: integer
+    default: 2000
+    env_var: DELTAFLOW_REDIS_SENTINEL_SCAN_INTERVAL
+
+  deltaflow.redis.cluster.nodes:
+    type: string
+    default: ""
+    env_var: DELTAFLOW_REDIS_CLUSTER_NODES
+
+  deltaflow.redis.cluster.scan-interval-ms:
+    type: integer
+    default: 2000
+    env_var: DELTAFLOW_REDIS_CLUSTER_SCAN_INTERVAL

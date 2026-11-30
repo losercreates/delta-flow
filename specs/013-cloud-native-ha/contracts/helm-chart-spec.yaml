@@ -1,0 +1,55 @@
+# Helm Chart Contract Specification
+# Target: charts/deltaflow/
+
+metadata:
+  name: deltaflow
+  version: 0.1.0
+  appVersion: 0.0.1
+  apiVersion: v2
+  description: "Enterprise Distributed Idempotency and Saga Orchestrator for Financial APIs"
+
+required_templates:
+  - templates/_helpers.tpl
+  - templates/configmap.yaml
+  - templates/secret.yaml
+  - templates/deployment-backend.yaml
+  - templates/deployment-frontend.yaml
+  - templates/service-backend.yaml
+  - templates/service-frontend.yaml
+  - templates/ingress.yaml
+  - templates/hpa-backend.yaml
+  - templates/pdb-backend.yaml
+
+probes:
+  backend:
+    liveness:
+      path: /actuator/health/liveness
+      port: 8080
+      initialDelaySeconds: 30
+      periodSeconds: 10
+    readiness:
+      path: /actuator/health/readiness
+      port: 8080
+      initialDelaySeconds: 20
+      periodSeconds: 5
+
+ingress_contracts:
+  root:
+    path: /
+    pathType: Prefix
+    service: deltaflow-frontend
+    port: 80
+  api:
+    path: /api/
+    pathType: Prefix
+    service: deltaflow-backend
+    port: 8080
+  streaming:
+    path: /api/v1/dashboard/stream
+    pathType: Exact
+    service: deltaflow-backend
+    port: 8080
+    required_annotations:
+      nginx.ingress.kubernetes.io/proxy-buffering: "off"
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "86400"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "86400"

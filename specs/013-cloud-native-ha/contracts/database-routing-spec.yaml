@@ -1,0 +1,56 @@
+# Database Routing Contract Specification
+# Target: io.deltaflow.common.datasource.routing / application.yml
+
+routing:
+  mechanism: Spring AbstractRoutingDataSource
+  proxy_wrapper: org.springframework.jdbc.datasource.LazyConnectionDataSourceProxy
+  transaction_evaluator: org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()
+
+keys:
+  primary: PRIMARY
+  replica: REPLICA
+
+fallback_policy:
+  missing_replica: Fallback to PRIMARY
+  replica_pool_exhausted: Fallback to PRIMARY
+  non_transactional_context: Route to PRIMARY
+
+properties:
+  deltaflow.datasource.routing.enabled:
+    type: boolean
+    default: true
+    description: Enable or disable dynamic read/write split routing
+
+  deltaflow.datasource.primary.url:
+    type: string
+    env_var: SPRING_DATASOURCE_URL
+    default: jdbc:postgresql://localhost:5432/deltaflow
+    description: JDBC connection URL for primary write master
+
+  deltaflow.datasource.primary.username:
+    type: string
+    env_var: SPRING_DATASOURCE_USERNAME
+    default: postgres
+
+  deltaflow.datasource.primary.password:
+    type: string
+    env_var: SPRING_DATASOURCE_PASSWORD
+    default: postgres
+
+  deltaflow.datasource.primary.maximum-pool-size:
+    type: integer
+    default: 20
+
+  deltaflow.datasource.primary.minimum-idle:
+    type: integer
+    default: 5
+
+  deltaflow.datasource.replicas:
+    type: list
+    description: List of read-replica database configurations
+    item_schema:
+      url: string
+      username: string
+      password: string
+      maximum-pool-size: integer (default 20)
+      minimum-idle: integer (default 5)
