@@ -1,0 +1,14 @@
+{{- if .Values.backend.disruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "deltaflow.fullname" . }}-backend-pdb
+  labels:
+    {{- include "deltaflow.labels" . | nindent 4 }}
+    {{- include "deltaflow.backend.selectorLabels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.backend.disruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "deltaflow.backend.selectorLabels" . | nindent 6 }}
+{{- end }}

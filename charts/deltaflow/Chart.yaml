@@ -1,0 +1,14 @@
+apiVersion: v2
+name: deltaflow
+description: Enterprise Distributed Idempotency and Saga Orchestrator for Financial APIs
+type: application
+version: 0.1.0
+appVersion: "0.0.1-SNAPSHOT"
+keywords:
+  - deltaflow
+  - idempotency
+  - saga-orchestrator
+  - distributed-transactions
+  - fintech
+maintainers:
+  - name: DeltaFlow Engineering

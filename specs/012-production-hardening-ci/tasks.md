@@ -1,4 +1,5 @@
 # Tasks: Production Hardening, Frontend CI & Real-Time SSE Streaming
+# Tasks: Production Hardening, Frontend CI & Real-Time SSE Streaming
 
 **Input**: Design documents from `/specs/012-production-hardening-ci/`
 **Prerequisites**: [plan.md](./plan.md) (required), [spec.md](./spec.md) (required), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/](./contracts/)

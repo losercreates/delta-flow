@@ -50,7 +50,10 @@ mvn test -Dtest=RedisTopologyConfigurationTest -B
 Verify the Helm chart syntax, template rendering, and Kubernetes resource schema.
 
 ```bash
-# 1. Lint Helm chart
+# 0. Automated chart validation (uses local helm or alpine/helm container)
+bash scripts/validate-helm-chart.sh
+
+# 1. Lint Helm chart directly (if helm CLI is installed locally)
 helm lint charts/deltaflow
 
 # 2. Render templates and verify output

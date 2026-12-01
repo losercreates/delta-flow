@@ -44,6 +44,18 @@ spring:
     timeout-per-shutdown-phase: 30s
 
 deltaflow:
+  datasource:
+    routing:
+      # Enable dynamic PostgreSQL read/write split routing (@Transactional(readOnly = true) -> Replica)
+      enabled: ${DELTAFLOW_DATASOURCE_ROUTING_ENABLED:true}
+      replica-failure-cooldown-ms: ${DELTAFLOW_DATASOURCE_REPLICA_COOLDOWN_MS:5000}
+    primary:
+      url: ${DELTAFLOW_DATASOURCE_PRIMARY_URL:${spring.datasource.url}}
+      username: ${DELTAFLOW_DATASOURCE_PRIMARY_USERNAME:${spring.datasource.username}}
+      password: ${DELTAFLOW_DATASOURCE_PRIMARY_PASSWORD:${spring.datasource.password}}
+      maximum-pool-size: ${DELTAFLOW_DATASOURCE_PRIMARY_MAX_POOL_SIZE:20}
+      minimum-idle: ${DELTAFLOW_DATASOURCE_PRIMARY_MIN_IDLE:5}
+    replicas: []
   idempotency:
     enabled: true
     lease-ttl: 30s
@@ -51,7 +63,17 @@ deltaflow:
     contender-max-wait: 3s
     max-payload-size: 2097152 # 2MB
   redis:
+    # Supported topologies: STANDALONE | SENTINEL | CLUSTER
+    topology: ${DELTAFLOW_REDIS_TOPOLOGY:standalone}
     address: ${REDIS_URL:redis://localhost:6379}
+    password: ${DELTAFLOW_REDIS_PASSWORD:}
+    sentinel:
+      master-name: ${DELTAFLOW_REDIS_SENTINEL_MASTER:mymaster}
+      nodes: ${DELTAFLOW_REDIS_SENTINEL_NODES:}
+      scan-interval-ms: ${DELTAFLOW_REDIS_SENTINEL_SCAN_INTERVAL:2000}
+    cluster:
+      nodes: ${DELTAFLOW_REDIS_CLUSTER_NODES:}
+      scan-interval-ms: ${DELTAFLOW_REDIS_CLUSTER_SCAN_INTERVAL:2000}
   kafka:
     enabled: ${DELTAFLOW_KAFKA_ENABLED:false}
     domain-events-topic: ${DELTAFLOW_KAFKA_DOMAIN_EVENTS_TOPIC:deltaflow.domain-events}

@@ -1,0 +1,106 @@
+global:
+  environment: production
+  imagePullSecrets: []
+
+backend:
+  replicaCount: 2
+  image:
+    repository: deltaflow-backend
+    tag: 0.0.1-SNAPSHOT
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8080
+  terminationGracePeriodSeconds: 30
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  probes:
+    liveness:
+      path: /actuator/health/liveness
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    readiness:
+      path: /actuator/health/readiness
+      initialDelaySeconds: 20
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+    scaleDownStabilizationWindowSeconds: 300
+  disruptionBudget:
+    enabled: true
+    minAvailable: 1
+  config:
+    javaToolOptions: "--enable-preview -XX:+UseG1GC -XX:MaxRAMPercentage=75.0"
+    springProfilesActive: "prod"
+    datasourceRoutingEnabled: "true"
+    primaryDbUrl: "jdbc:postgresql://deltaflow-postgresql-primary:5432/deltaflow"
+    replicaDbUrls: []
+    redisTopology: "standalone"
+    redisUrl: "redis://deltaflow-redis-master:6379"
+    redisSentinelMaster: "mymaster"
+    redisSentinelNodes: ""
+    redisClusterNodes: ""
+    kafkaBootstrapServers: "deltaflow-kafka:9092"
+    kafkaEnabled: "true"
+    enforceAuth: "true"
+    rateLimitEnabled: "true"
+    rateLimitDefaultRate: "100"
+    rateLimitDefaultBurst: "200"
+    otelEndpoint: "http://deltaflow-jaeger-collector:4318/v1/traces"
+  secrets:
+    dbUsername: "deltaflow"
+    dbPassword: "change-me-in-production"
+    redisPassword: ""
+    jwtSecret: "deltaflow-production-jwt-secret-key-minimum-256-bits-change-me"
+    webhookSecret: "deltaflow-production-webhook-hmac-secret-change-me"
+
+frontend:
+  replicaCount: 2
+  image:
+    repository: deltaflow-frontend
+    tag: 0.1.0
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  probes:
+    liveness:
+      path: /
+      initialDelaySeconds: 10
+      periodSeconds: 10
+    readiness:
+      path: /
+      initialDelaySeconds: 5
+      periodSeconds: 5
+
+ingress:
+  enabled: true
+  className: nginx
+  host: deltaflow.example.com
+  tls: []
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+  sseAnnotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-cache: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "86400"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "86400"

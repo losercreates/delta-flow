@@ -17,7 +17,7 @@
 
 **Purpose**: Initialize Helm chart directory structure and shared infrastructure ignore files.
 
-- [ ] T001 Initialize chart directory structure and ignore rules in `charts/deltaflow/` and `charts/deltaflow/.helmignore`
+- [X] T001 Initialize chart directory structure and ignore rules in `charts/deltaflow/` and `charts/deltaflow/.helmignore`
 
 ---
 
@@ -27,10 +27,10 @@
 
 **⚠️ CRITICAL**: All user story implementations depend on these foundational data structures.
 
-- [ ] T002 [P] Create DataSourceType enum (`PRIMARY`, `REPLICA`) in `src/main/java/io/deltaflow/common/datasource/DataSourceType.java`
-- [ ] T003 [P] Create RedisTopology enum (`STANDALONE`, `SENTINEL`, `CLUSTER`) in `src/main/java/io/deltaflow/common/redis/RedisTopology.java` with exhaustive string parser
-- [ ] T004 [P] Create DatabaseRoutingProperties binding configuration for `deltaflow.datasource.*` in `src/main/java/io/deltaflow/common/datasource/DatabaseRoutingProperties.java`
-- [ ] T005 [P] Create RedisProperties binding configuration for `deltaflow.redis.*` in `src/main/java/io/deltaflow/common/redis/RedisProperties.java`
+- [X] T002 [P] Create DataSourceType enum (`PRIMARY`, `REPLICA`) in `src/main/java/io/deltaflow/common/datasource/DataSourceType.java`
+- [X] T003 [P] Create RedisTopology enum (`STANDALONE`, `SENTINEL`, `CLUSTER`) in `src/main/java/io/deltaflow/common/redis/RedisTopology.java` with exhaustive string parser
+- [X] T004 [P] Create DatabaseRoutingProperties binding configuration for `deltaflow.datasource.*` in `src/main/java/io/deltaflow/common/datasource/DatabaseRoutingProperties.java`
+- [X] T005 [P] Create RedisProperties binding configuration for `deltaflow.redis.*` in `src/main/java/io/deltaflow/common/redis/RedisProperties.java`
 
 **Checkpoint**: Foundational enums and configuration bindings ready - user story implementation can begin.
 
@@ -44,14 +44,14 @@
 
 ### Tests for User Story 1
 
-- [ ] T006 [P] [US1] Create Testcontainers integration test in `src/test/java/io/deltaflow/common/datasource/DatabaseRoutingIntegrationTest.java` spinning up dual PostgreSQL containers to verify read/write split routing and primary fallback
+- [X] T006 [P] [US1] Create Testcontainers integration test in `src/test/java/io/deltaflow/common/datasource/DatabaseRoutingIntegrationTest.java` spinning up dual PostgreSQL containers to verify read/write split routing and primary fallback
 
 ### Implementation for User Story 1
 
-- [ ] T007 [P] [US1] Implement ReplicationRoutingDataSource extending AbstractRoutingDataSource in `src/main/java/io/deltaflow/common/datasource/ReplicationRoutingDataSource.java` inspecting `TransactionSynchronizationManager.isCurrentTransactionReadOnly()`
-- [ ] T008 [US1] Implement RoutingDataSourceConfig in `src/main/java/io/deltaflow/common/datasource/RoutingDataSourceConfig.java` configuring primary and replica HikariCP pools wrapped with LazyConnectionDataSourceProxy
-- [ ] T009 [US1] Declare database routing properties and default mappings in `src/main/resources/application.yml` with constraints: `deltaflow.datasource.routing.enabled: true` (boolean), `primary.url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/deltaflow}`, and empty `replicas: []` fallback
-- [ ] T010 [US1] Run and verify dual-container database routing test via `mvn test -Dtest=DatabaseRoutingIntegrationTest -B`
+- [X] T007 [P] [US1] Implement ReplicationRoutingDataSource extending AbstractRoutingDataSource in `src/main/java/io/deltaflow/common/datasource/ReplicationRoutingDataSource.java` inspecting `TransactionSynchronizationManager.isCurrentTransactionReadOnly()`
+- [X] T008 [US1] Implement RoutingDataSourceConfig in `src/main/java/io/deltaflow/common/datasource/RoutingDataSourceConfig.java` configuring primary and replica HikariCP pools wrapped with LazyConnectionDataSourceProxy
+- [X] T009 [US1] Declare database routing properties and default mappings in `src/main/resources/application.yml` with constraints: `deltaflow.datasource.routing.enabled: true` (boolean), `primary.url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/deltaflow}`, and empty `replicas: []` fallback
+- [X] T010 [US1] Run and verify dual-container database routing test via `mvn test -Dtest=DatabaseRoutingIntegrationTest -B`
 
 **Checkpoint**: User Story 1 is fully functional and independently verified.
 
@@ -65,13 +65,13 @@
 
 ### Tests for User Story 2
 
-- [ ] T011 [P] [US2] Create topology configuration unit test in `src/test/java/io/deltaflow/common/redis/RedisTopologyConfigurationTest.java` verifying Redisson client builders for standalone, sentinel, and cluster modes
+- [X] T011 [P] [US2] Create topology configuration unit test in `src/test/java/io/deltaflow/common/redis/RedisTopologyConfigurationTest.java` verifying Redisson client builders for standalone, sentinel, and cluster modes
 
 ### Implementation for User Story 2
 
-- [ ] T012 [US2] Refactor `src/main/java/io/deltaflow/common/redis/RedissonConfig.java` to dynamically construct RedissonClient for `STANDALONE`, `SENTINEL` (master-name, nodes, scan-interval-ms), and `CLUSTER` (nodes, scan-interval-ms) topologies using exhaustive pattern matching
-- [ ] T013 [US2] Declare multi-topology Redis properties in `src/main/resources/application.yml` with constraints: `deltaflow.redis.topology: ${DELTAFLOW_REDIS_TOPOLOGY:standalone}`, `sentinel.master-name: ${DELTAFLOW_REDIS_SENTINEL_MASTER:mymaster}`, `sentinel.scan-interval-ms: 2000`, `cluster.scan-interval-ms: 2000` per `specs/013-cloud-native-ha/contracts/redis-topology-spec.yaml`
-- [ ] T014 [US2] Run and verify Redis topology configuration tests via `mvn test -Dtest=RedisTopologyConfigurationTest -B`
+- [X] T012 [US2] Refactor `src/main/java/io/deltaflow/common/redis/RedissonConfig.java` to dynamically construct RedissonClient for `STANDALONE`, `SENTINEL` (master-name, nodes, scan-interval-ms), and `CLUSTER` (nodes, scan-interval-ms) topologies using exhaustive pattern matching
+- [X] T013 [US2] Declare multi-topology Redis properties in `src/main/resources/application.yml` with constraints: `deltaflow.redis.topology: ${DELTAFLOW_REDIS_TOPOLOGY:standalone}`, `sentinel.master-name: ${DELTAFLOW_REDIS_SENTINEL_MASTER:mymaster}`, `sentinel.scan-interval-ms: 2000`, `cluster.scan-interval-ms: 2000` per `specs/013-cloud-native-ha/contracts/redis-topology-spec.yaml`
+- [X] T014 [US2] Run and verify Redis topology configuration tests via `mvn test -Dtest=RedisTopologyConfigurationTest -B`
 
 **Checkpoint**: User Stories 1 and 2 are both functional and testable independently.
 
@@ -85,21 +85,21 @@
 
 ### Tests for User Story 3
 
-- [ ] T015 [P] [US3] Create Helm chart lint and template validation test script in `scripts/validate-helm-chart.sh` checking manifest generation for HPA, PDB, unbuffered SSE Ingress, and Deployment probes
+- [X] T015 [P] [US3] Create Helm chart lint and template validation test script in `scripts/validate-helm-chart.sh` checking manifest generation for HPA, PDB, unbuffered SSE Ingress, and Deployment probes
 
 ### Implementation for User Story 3
 
-- [ ] T016 [P] [US3] Create Helm chart metadata in `charts/deltaflow/Chart.yaml` (name: deltaflow, version: 0.1.0, appVersion: 0.0.1, apiVersion: v2)
-- [ ] T017 [P] [US3] Create default Helm values in `charts/deltaflow/values.yaml` defining backend/frontend replicas, resources (requests: 500m/1Gi, limits: 2000m/2Gi), HPA (70% CPU, 2-10 replicas), PDB (minAvailable: 1), and Ingress configurations per `specs/013-cloud-native-ha/contracts/helm-chart-spec.yaml`
-- [ ] T018 [P] [US3] Create common template helpers in `charts/deltaflow/templates/_helpers.tpl` for labels, selectors, and resource naming
-- [ ] T019 [P] [US3] Create ConfigMap and Secret templates in `charts/deltaflow/templates/configmap.yaml` and `charts/deltaflow/templates/secret.yaml`
-- [ ] T020 [P] [US3] Create Service templates for backend (:8080) and frontend (:80) in `charts/deltaflow/templates/service-backend.yaml` and `charts/deltaflow/templates/service-frontend.yaml`
-- [ ] T021 [US3] Create backend Deployment template in `charts/deltaflow/templates/deployment-backend.yaml` with virtual-thread JVM parameters, liveness probe (`/actuator/health/liveness`), and readiness probe (`/actuator/health/readiness`)
-- [ ] T022 [P] [US3] Create frontend Deployment template in `charts/deltaflow/templates/deployment-frontend.yaml` with health probes
-- [ ] T023 [P] [US3] Create HorizontalPodAutoscaler template in `charts/deltaflow/templates/hpa-backend.yaml` targeting backend CPU utilization
-- [ ] T024 [P] [US3] Create PodDisruptionBudget template in `charts/deltaflow/templates/pdb-backend.yaml` enforcing minimum available pods
-- [ ] T025 [P] [US3] Create Ingress template in `charts/deltaflow/templates/ingress.yaml` with dedicated unbuffered SSE annotations (`proxy-buffering: "off"`, `proxy-read-timeout: "86400"`) for `/api/v1/dashboard/stream`
-- [ ] T026 [US3] Execute Helm validation script via `bash scripts/validate-helm-chart.sh` to confirm 0 lint errors and valid template rendering
+- [X] T016 [P] [US3] Create Helm chart metadata in `charts/deltaflow/Chart.yaml` (name: deltaflow, version: 0.1.0, appVersion: 0.0.1, apiVersion: v2)
+- [X] T017 [P] [US3] Create default Helm values in `charts/deltaflow/values.yaml` defining backend/frontend replicas, resources (requests: 500m/1Gi, limits: 2000m/2Gi), HPA (70% CPU, 2-10 replicas), PDB (minAvailable: 1), and Ingress configurations per `specs/013-cloud-native-ha/contracts/helm-chart-spec.yaml`
+- [X] T018 [P] [US3] Create common template helpers in `charts/deltaflow/templates/_helpers.tpl` for labels, selectors, and resource naming
+- [X] T019 [P] [US3] Create ConfigMap and Secret templates in `charts/deltaflow/templates/configmap.yaml` and `charts/deltaflow/templates/secret.yaml`
+- [X] T020 [P] [US3] Create Service templates for backend (:8080) and frontend (:80) in `charts/deltaflow/templates/service-backend.yaml` and `charts/deltaflow/templates/service-frontend.yaml`
+- [X] T021 [US3] Create backend Deployment template in `charts/deltaflow/templates/deployment-backend.yaml` with virtual-thread JVM parameters, liveness probe (`/actuator/health/liveness`), and readiness probe (`/actuator/health/readiness`)
+- [X] T022 [P] [US3] Create frontend Deployment template in `charts/deltaflow/templates/deployment-frontend.yaml` with health probes
+- [X] T023 [P] [US3] Create HorizontalPodAutoscaler template in `charts/deltaflow/templates/hpa-backend.yaml` targeting backend CPU utilization
+- [X] T024 [P] [US3] Create PodDisruptionBudget template in `charts/deltaflow/templates/pdb-backend.yaml` enforcing minimum available pods
+- [X] T025 [P] [US3] Create Ingress template in `charts/deltaflow/templates/ingress.yaml` with dedicated unbuffered SSE annotations (`proxy-buffering: "off"`, `proxy-read-timeout: "86400"`) for `/api/v1/dashboard/stream`
+- [X] T026 [US3] Execute Helm validation script via `bash scripts/validate-helm-chart.sh` to confirm 0 lint errors and valid template rendering
 
 **Checkpoint**: All three user stories are complete, independently functional, and verified.
 
@@ -109,9 +109,9 @@
 
 **Purpose**: Multi-container harmonization, full regression testing, and quickstart validation.
 
-- [ ] T027 [P] Update `docker-compose.yml` adding `DELTAFLOW_REDIS_TOPOLOGY` environment variable mapping to `deltaflow-backend`
-- [ ] T028 Execute full backend regression test suite `mvn test -B` verifying zero regression across all 109 Testcontainers integration tests
-- [ ] T029 Run quickstart validation scenarios 1 through 5 per `specs/013-cloud-native-ha/quickstart.md`
+- [X] T027 [P] Update `docker-compose.yml` adding `DELTAFLOW_REDIS_TOPOLOGY` environment variable mapping to `deltaflow-backend`
+- [X] T028 Execute full backend regression test suite `mvn test -B` verifying zero regression across all 109 Testcontainers integration tests
+- [X] T029 Run quickstart validation scenarios 1 through 5 per `specs/013-cloud-native-ha/quickstart.md`
 
 ---
 

@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "deltaflow.fullname" . }}-config
+  labels:
+    {{- include "deltaflow.labels" . | nindent 4 }}
+data:
+  JAVA_TOOL_OPTIONS: {{ .Values.backend.config.javaToolOptions | quote }}
+  SPRING_PROFILES_ACTIVE: {{ .Values.backend.config.springProfilesActive | quote }}
+  DELTAFLOW_DATASOURCE_ROUTING_ENABLED: {{ .Values.backend.config.datasourceRoutingEnabled | quote }}
+  SPRING_DATASOURCE_URL: {{ .Values.backend.config.primaryDbUrl | quote }}
+  DELTAFLOW_DATASOURCE_PRIMARY_URL: {{ .Values.backend.config.primaryDbUrl | quote }}
+  {{- range $idx, $replicaUrl := .Values.backend.config.replicaDbUrls }}
+  DELTAFLOW_DATASOURCE_REPLICAS_{{ $idx }}_URL: {{ $replicaUrl | quote }}
+  {{- end }}
+  DELTAFLOW_REDIS_TOPOLOGY: {{ .Values.backend.config.redisTopology | quote }}
+  REDIS_URL: {{ .Values.backend.config.redisUrl | quote }}
+  DELTAFLOW_REDIS_SENTINEL_MASTER: {{ .Values.backend.config.redisSentinelMaster | quote }}
+  DELTAFLOW_REDIS_SENTINEL_NODES: {{ .Values.backend.config.redisSentinelNodes | quote }}
+  DELTAFLOW_REDIS_CLUSTER_NODES: {{ .Values.backend.config.redisClusterNodes | quote }}
+  KAFKA_BOOTSTRAP_SERVERS: {{ .Values.backend.config.kafkaBootstrapServers | quote }}
+  DELTAFLOW_KAFKA_ENABLED: {{ .Values.backend.config.kafkaEnabled | quote }}
+  DELTAFLOW_ENFORCE_AUTH: {{ .Values.backend.config.enforceAuth | quote }}
+  DELTAFLOW_RATE_LIMIT_ENABLED: {{ .Values.backend.config.rateLimitEnabled | quote }}
+  DELTAFLOW_RATE_LIMIT_DEFAULT_RATE: {{ .Values.backend.config.rateLimitDefaultRate | quote }}
+  DELTAFLOW_RATE_LIMIT_DEFAULT_BURST: {{ .Values.backend.config.rateLimitDefaultBurst | quote }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: {{ .Values.backend.config.otelEndpoint | quote }}
