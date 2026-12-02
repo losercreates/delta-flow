@@ -1,0 +1,72 @@
+# Automated Dead-Letter & Webhook Replay Scheduler Contract
+# Target: io.deltaflow.governance.api.GovernanceApiController & application.yml
+
+endpoints:
+  - method: GET
+    path: /api/v1/governance/dlq-scheduler/status
+    roles: [ROLE_ADMIN, ROLE_OPERATOR, ROLE_VIEWER]
+    response:
+      schedulerId: string ("dlq-auto-replay")
+      enabled: boolean
+      paused: boolean
+      isClusterLeader: boolean
+      pausedBy: nullable string
+      pauseReason: nullable string
+      pausedAt: nullable Instant
+      maxAttempts: integer
+      baseBackoffMs: long
+      maxBackoffMs: long
+      eligibleDeadLetterOutboxCount: long
+      eligibleFailedWebhookCount: long
+      totalAutoReplayed: long
+      totalExhausted: long
+      lastRunAt: nullable Instant
+
+  - method: POST
+    path: /api/v1/governance/dlq-scheduler/pause
+    roles: [ROLE_ADMIN]
+    request_body:
+      reason: string
+    response: ReplaySchedulerStatusDto (paused: true)
+
+  - method: POST
+    path: /api/v1/governance/dlq-scheduler/resume
+    roles: [ROLE_ADMIN]
+    response: ReplaySchedulerStatusDto (paused: false)
+
+  - method: POST
+    path: /api/v1/governance/dlq-scheduler/run-now
+    roles: [ROLE_ADMIN]
+    response: ReplayCycleResultDto (outboxReplayed, webhookReplayed, exhaustedCount, deferredReason)
+
+properties:
+  deltaflow.governance.four-eyes.enabled:
+    type: boolean
+    default: false
+    env_var: DELTAFLOW_FOUR_EYES_ENABLED
+  deltaflow.governance.four-eyes.expiration-minutes:
+    type: integer
+    default: 60
+    env_var: DELTAFLOW_FOUR_EYES_EXPIRATION_MINUTES
+  deltaflow.replay-scheduler.enabled:
+    type: boolean
+    default: true
+    env_var: DELTAFLOW_REPLAY_SCHEDULER_ENABLED
+  deltaflow.replay-scheduler.poll-interval-ms:
+    type: long
+    default: 15000
+  deltaflow.replay-scheduler.base-backoff-ms:
+    type: long
+    default: 5000
+  deltaflow.replay-scheduler.max-backoff-ms:
+    type: long
+    default: 300000
+  deltaflow.replay-scheduler.max-attempts:
+    type: integer
+    default: 3
+  deltaflow.replay-scheduler.jitter-ratio:
+    type: double
+    default: 0.2
+  deltaflow.replay-scheduler.batch-size:
+    type: integer
+    default: 25

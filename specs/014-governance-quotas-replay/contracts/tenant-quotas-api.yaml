@@ -1,0 +1,39 @@
+# Dynamic Multi-Tier Tenant Quota Contract
+# Target: io.deltaflow.governance.api.GovernanceApiController
+
+endpoints:
+  - method: GET
+    path: /api/v1/governance/quotas
+    roles: [ROLE_ADMIN, ROLE_OPERATOR, ROLE_VIEWER]
+    response: List<TenantQuotaPolicyDto>
+
+  - method: GET
+    path: /api/v1/governance/quotas/{tenantId}
+    roles: [ROLE_ADMIN, ROLE_OPERATOR, ROLE_VIEWER]
+    response: TenantQuotaPolicyDto (returns effective policy or STANDARD default snapshot)
+
+  - method: PUT
+    path: /api/v1/governance/quotas/{tenantId}
+    roles: [ROLE_ADMIN]
+    request_body:
+      tier: enum [STANDARD, GROWTH, ENTERPRISE, CUSTOM] (required)
+      sustainedRate: optional long (used for CUSTOM or custom override; defaults by tier)
+      burstCapacity: optional long (used for CUSTOM or custom override; defaults by tier)
+      enabled: optional boolean (default true)
+      description: optional string
+    behavior:
+      - Persists policy in PostgreSQL tenant_quota_policies
+      - Immediately updates Redis policy metadata and Redisson RRateLimiter bucket capacity via setRate()
+      - Emits TENANT_QUOTA_UPDATED immutable audit event
+    response: 200 OK TenantQuotaPolicyDto
+
+tier_defaults:
+  STANDARD:
+    sustained_rate: 100
+    burst_capacity: 200
+  GROWTH:
+    sustained_rate: 1000
+    burst_capacity: 2000
+  ENTERPRISE:
+    sustained_rate: 5000
+    burst_capacity: 10000

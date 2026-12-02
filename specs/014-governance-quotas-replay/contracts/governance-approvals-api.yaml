@@ -1,0 +1,47 @@
+# Governance Approvals & Four-Eyes Workflow Contract
+# Target: io.deltaflow.governance.api.GovernanceApiController
+
+endpoints:
+  - method: GET
+    path: /api/v1/governance/approvals
+    roles: [ROLE_ADMIN, ROLE_OPERATOR, ROLE_VIEWER]
+    query_params:
+      status: optional string (PENDING_APPROVAL | EXECUTED | REJECTED | EXPIRED | FAILED)
+    response: List<GovernanceApprovalDto>
+
+  - method: POST
+    path: /api/v1/governance/approvals
+    roles: [ROLE_ADMIN, ROLE_OPERATOR]
+    request_body:
+      actionType: enum [SAGA_FORCE_COMPENSATE, SAGA_FORCE_RETRY, RETENTION_PURGE, TENANT_QUOTA_OVERRIDE]
+      targetId: string (required)
+      payloadJson: string (optional JSON)
+      justification: string (required)
+    response_status: 202 Accepted (or 200 OK if four-eyes disabled and auto-executed)
+
+  - method: POST
+    path: /api/v1/governance/approvals/{approvalId}/approve
+    roles: [ROLE_ADMIN]
+    guards:
+      - authenticated principal != request.requestedBy (else 403 Forbidden)
+      - request.status == PENDING_APPROVAL (else 409 Conflict)
+      - Instant.now() <= request.expiresAt (else mark EXPIRED & return 409 Conflict)
+    request_body:
+      reason: optional string
+    response: GovernanceApprovalDto (status EXECUTED | FAILED)
+
+  - method: POST
+    path: /api/v1/governance/approvals/{approvalId}/reject
+    roles: [ROLE_ADMIN]
+    request_body:
+      reason: string (required)
+    response: GovernanceApprovalDto (status REJECTED)
+
+interception_contracts:
+  - target: POST /api/v1/dashboard/sagas/{sagaId}/intervene
+    when_four_eyes_disabled: Executes immediately -> 200 OK OperatorInterventionResult
+    when_four_eyes_enabled: Queues approval request -> 202 Accepted InterventionOrApprovalResponse (pendingApproval: true, approvalId, status: PENDING_APPROVAL)
+
+  - target: POST /api/v1/cluster/retention/trigger
+    when_four_eyes_disabled: Executes immediately -> 200 OK RetentionSummaryDto
+    when_four_eyes_enabled: Queues approval request -> 202 Accepted RetentionOrApprovalResponse (pendingApproval: true, approvalId, status: PENDING_APPROVAL)
