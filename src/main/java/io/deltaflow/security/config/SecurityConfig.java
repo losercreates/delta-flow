@@ -87,7 +87,10 @@ public class SecurityConfig {
                         // Role-based endpoint constraints
                         .requestMatchers("/api/v1/chaos/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/cluster/retention/trigger", "/api/v1/cluster/outbox/reclaim-leases").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/dashboard/sagas/*/intervene", "/api/v1/dashboard/dlq/replay").hasAnyRole("ADMIN", "OPERATOR")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/governance/**").hasAnyRole("ADMIN", "OPERATOR", "VIEWER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/governance/approvals").hasAnyRole("ADMIN", "OPERATOR")
+                        .requestMatchers("/api/v1/governance/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/dashboard/sagas/*/intervene", "/api/v1/dashboard/dlq/replay", "/api/v1/dashboard/dlq/*/replay").hasAnyRole("ADMIN", "OPERATOR")
                         .requestMatchers("/api/v1/dashboard/**", "/api/v1/cluster/**").hasAnyRole("ADMIN", "OPERATOR", "VIEWER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/transfers").hasAnyRole("ADMIN", "SERVICE")
 

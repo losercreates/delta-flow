@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { AlertTriangle, ShieldAlert, X, CheckCircle, Loader2 } from 'lucide-react';
 import { InterventionAction, OperatorInterventionResult } from '../../types/dashboard';
+import { isPendingApprovalSubmission, PendingApprovalSubmissionDto } from '../../types/governance';
 import { executeIntervention } from '../../services/dashboardApi';
 
 interface InterventionModalProps {
   isOpen: boolean;
   sagaId: string;
   onClose: () => void;
-  onSuccess: (result: OperatorInterventionResult) => void;
+  onSuccess: (result: OperatorInterventionResult | PendingApprovalSubmissionDto) => void;
 }
 
 export const InterventionModal: React.FC<InterventionModalProps> = ({
@@ -48,6 +49,10 @@ export const InterventionModal: React.FC<InterventionModalProps> = ({
         justification: justification.trim(),
       });
       onSuccess(result);
+      if (!isPendingApprovalSubmission(result)) {
+        onClose();
+        return;
+      }
       onClose();
     } catch (err: unknown) {
       if (err instanceof Error) {

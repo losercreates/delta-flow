@@ -141,7 +141,7 @@ export const OperatorLoginModal: React.FC<OperatorLoginModalProps> = ({ isOpen, 
                   <Sparkles className="w-3 h-3 text-primary-400" />
                   Quick Role Presets
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-4 gap-2">
                   <button
                     type="button"
                     onClick={() => setPreset('admin', 'password123', 'tenant-delta')}
@@ -151,8 +151,21 @@ export const OperatorLoginModal: React.FC<OperatorLoginModalProps> = ({ isOpen, 
                         : 'bg-slate-850 border-slate-700/60 text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    <div className="text-[11px]">Admin</div>
-                    <div className="text-[9px] text-slate-500">Full Control</div>
+                    <div className="text-[11px]">Admin 1</div>
+                    <div className="text-[9px] text-slate-500">Primary Admin</div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setPreset('admin2', 'password123', 'tenant-delta')}
+                    className={`py-1.5 px-2 rounded-lg border text-center transition-all ${
+                      username === 'admin2'
+                        ? 'bg-emerald-950/50 border-emerald-500/60 text-emerald-200 font-bold'
+                        : 'bg-slate-850 border-slate-700/60 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <div className="text-[11px]">Admin 2</div>
+                    <div className="text-[9px] text-slate-500">Co-Signer</div>
                   </button>
 
                   <button

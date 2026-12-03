@@ -32,8 +32,9 @@ public class TenantRateLimitingFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         String path = request.getRequestURI();
 
-        // Skip rate limiting on public health/prometheus and login endpoints
-        if (path.startsWith("/actuator") || path.equals("/api/v1/auth/login") || "OPTIONS".equalsIgnoreCase(request.getMethod())) {
+        // Skip rate limiting on public health/prometheus, login, and administrative governance control-plane endpoints
+        if (path.startsWith("/actuator") || path.equals("/api/v1/auth/login")
+                || path.startsWith("/api/v1/governance") || "OPTIONS".equalsIgnoreCase(request.getMethod())) {
             filterChain.doFilter(request, response);
             return;
         }

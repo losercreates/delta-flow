@@ -14,6 +14,7 @@ import '@xyflow/react/dist/style.css';
 import dagre from '@dagrejs/dagre';
 import { RefreshCw, Wrench, Layers, CheckCircle2, Lock } from 'lucide-react';
 import { OperatorInterventionResult, SagaGraphDto, SagaNodeDto } from '../../types/dashboard';
+import { isPendingApprovalSubmission, PendingApprovalSubmissionDto } from '../../types/governance';
 import { StepNodeCard } from './StepNodeCard';
 import { StepDetailDrawer } from './StepDetailDrawer';
 import { InterventionModal } from '../intervention/InterventionModal';
@@ -22,7 +23,7 @@ import { useAuth } from '../../context/AuthContext';
 interface SagaFlowDagProps {
   graph: SagaGraphDto | null;
   onRefresh?: () => void;
-  onInterveneSuccess?: (result: OperatorInterventionResult) => void;
+  onInterveneSuccess?: (result: OperatorInterventionResult | PendingApprovalSubmissionDto) => void;
 }
 
 const NODE_WIDTH = 240;
@@ -231,7 +232,13 @@ export const SagaFlowDag: React.FC<SagaFlowDagProps> = ({ graph, onRefresh, onIn
         sagaId={graph.sagaId}
         onClose={() => setIsInterventionModalOpen(false)}
         onSuccess={(result) => {
-          setToastMessage(`Intervention ${result.actionTaken} applied! Saga transitioned to ${result.newStatus}.`);
+          if (isPendingApprovalSubmission(result)) {
+            setToastMessage(
+              `Four-Eyes Dual-Control: ${result.actionType} queued for co-sign (ID ${result.approvalId.substring(0, 8)}...).`
+            );
+          } else {
+            setToastMessage(`Intervention ${result.actionTaken} applied! Saga transitioned to ${result.newStatus}.`);
+          }
           setTimeout(() => setToastMessage(null), 5000);
           if (onInterveneSuccess) {
             onInterveneSuccess(result);

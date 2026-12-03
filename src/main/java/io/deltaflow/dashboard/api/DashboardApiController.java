@@ -3,10 +3,14 @@ package io.deltaflow.dashboard.api;
 import io.deltaflow.dashboard.dto.*;
 import io.deltaflow.dashboard.service.DashboardService;
 import io.deltaflow.dashboard.service.OperatorInterventionService;
+import io.deltaflow.governance.service.GovernanceApprovalService;
+import io.deltaflow.security.domain.SecurityPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,14 +23,17 @@ public class DashboardApiController {
 
     private final DashboardService dashboardService;
     private final OperatorInterventionService interventionService;
+    private final GovernanceApprovalService governanceApprovalService;
 
     @Autowired
     public DashboardApiController(
             DashboardService dashboardService,
-            @Autowired(required = false) OperatorInterventionService interventionService
+            @Autowired(required = false) OperatorInterventionService interventionService,
+            @Autowired(required = false) GovernanceApprovalService governanceApprovalService
     ) {
         this.dashboardService = dashboardService;
         this.interventionService = interventionService;
+        this.governanceApprovalService = governanceApprovalService;
     }
 
     @GetMapping("/sagas")
@@ -47,14 +54,27 @@ public class DashboardApiController {
     }
 
     @PostMapping("/sagas/{sagaId}/intervene")
-    public ResponseEntity<OperatorInterventionResult> intervene(
+    public ResponseEntity<?> intervene(
             @PathVariable UUID sagaId,
             @Valid @RequestBody OperatorInterventionRequest request
     ) {
         if (interventionService == null) {
             return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
         }
+        if (governanceApprovalService != null && governanceApprovalService.isFourEyesEnabled()) {
+            String initiator = resolvePrincipalId(request.operatorId());
+            return ResponseEntity.status(HttpStatus.ACCEPTED)
+                    .body(governanceApprovalService.queueSagaIntervention(sagaId, request, initiator));
+        }
         return ResponseEntity.ok(interventionService.intervene(sagaId, request));
+    }
+
+    private String resolvePrincipalId(String fallback) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof SecurityPrincipal sp) {
+            return sp.principalId();
+        }
+        return fallback;
     }
 
     @GetMapping("/idempotency")

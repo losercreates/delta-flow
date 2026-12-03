@@ -168,6 +168,7 @@ public class WebhookIngressController {
                 "PROCESSING",
                 null
         );
+        ingressRecord.setPayloadJson(body);
         webhookIngressRepository.save(ingressRecord);
 
         // 8. Resume Saga via Coordinator

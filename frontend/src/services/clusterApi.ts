@@ -5,6 +5,7 @@ import {
   RetentionTriggerRequest,
   OutboxLeaseReclaimResult,
 } from '../types/cluster';
+import { PendingApprovalSubmissionDto } from '../types/governance';
 import { getAuthHeaders } from './authApi';
 
 const BASE_URL = '/api/v1/cluster';
@@ -41,7 +42,7 @@ export async function fetchRetentionStatus(): Promise<RetentionSummaryDto> {
 
 export async function triggerRetentionPruning(
   request: RetentionTriggerRequest
-): Promise<RetentionSummaryDto> {
+): Promise<RetentionSummaryDto | PendingApprovalSubmissionDto> {
   const response = await fetch(`${BASE_URL}/retention/trigger`, {
     method: 'POST',
     headers: {

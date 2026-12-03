@@ -43,6 +43,18 @@ public class WebhookIngressRecord {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "payload_json", columnDefinition = "text")
+    private String payloadJson;
+
+    @Column(name = "auto_retry_count", nullable = false)
+    private int autoRetryCount = 0;
+
+    @Column(name = "next_auto_retry_at")
+    private Instant nextAutoRetryAt;
+
+    @Column(name = "auto_retry_exhausted", nullable = false)
+    private boolean autoRetryExhausted = false;
+
     public WebhookIngressRecord() {
     }
 
@@ -139,5 +151,37 @@ public class WebhookIngressRecord {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getPayloadJson() {
+        return payloadJson;
+    }
+
+    public void setPayloadJson(String payloadJson) {
+        this.payloadJson = payloadJson;
+    }
+
+    public int getAutoRetryCount() {
+        return autoRetryCount;
+    }
+
+    public void setAutoRetryCount(int autoRetryCount) {
+        this.autoRetryCount = autoRetryCount;
+    }
+
+    public Instant getNextAutoRetryAt() {
+        return nextAutoRetryAt;
+    }
+
+    public void setNextAutoRetryAt(Instant nextAutoRetryAt) {
+        this.nextAutoRetryAt = nextAutoRetryAt;
+    }
+
+    public boolean isAutoRetryExhausted() {
+        return autoRetryExhausted;
+    }
+
+    public void setAutoRetryExhausted(boolean autoRetryExhausted) {
+        this.autoRetryExhausted = autoRetryExhausted;
     }
 }

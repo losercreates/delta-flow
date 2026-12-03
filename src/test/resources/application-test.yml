@@ -26,6 +26,8 @@ spring:
 deltaflow:
   outbox:
     enabled: false
+  replay-scheduler:
+    enabled: false
   kafka:
     enabled: ${DELTAFLOW_KAFKA_ENABLED:false}
     domain-events-topic: deltaflow.domain-events

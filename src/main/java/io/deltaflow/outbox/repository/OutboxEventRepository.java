@@ -40,5 +40,18 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> 
     List<OutboxEvent> findByAggregateTypeAndAggregateIdOrderByCreatedAtAsc(String aggregateType, String aggregateId);
 
     long countByStatus(String status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints({@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2")})
+    @Query("""
+        SELECT o FROM OutboxEvent o
+        WHERE o.status = 'DEAD_LETTER'
+          AND o.autoRetryExhausted = FALSE
+          AND (o.nextAutoRetryAt IS NULL OR o.nextAutoRetryAt <= :now)
+        ORDER BY o.createdAt ASC
+    """)
+    List<OutboxEvent> findDueDeadLettersForUpdate(@Param("now") java.time.Instant now, Pageable pageable);
+
+    long countByStatusAndAutoRetryExhaustedFalse(String status);
 }
 

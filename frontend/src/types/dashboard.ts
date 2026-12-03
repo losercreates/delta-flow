@@ -42,7 +42,11 @@ export type LiveEventType =
   | 'CHAOS_INJECTED'
   | 'CHAOS_HEALED'
   | 'INVARIANT_CHECKED'
-  | 'OPERATOR_INTERVENTION';
+  | 'OPERATOR_INTERVENTION'
+  | 'APPROVAL_REQUESTED'
+  | 'APPROVAL_GRANTED'
+  | 'APPROVAL_REJECTED'
+  | 'TENANT_QUOTA_UPDATED';
 
 export interface SagaSummaryDto {
   sagaId: string;

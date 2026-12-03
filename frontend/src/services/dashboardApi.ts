@@ -8,6 +8,7 @@ import {
   SagaSummaryDto,
   TelemetrySummaryDto,
 } from '../types/dashboard';
+import { PendingApprovalSubmissionDto } from '../types/governance';
 import { getAuthHeaders } from './authApi';
 
 const BASE_URL = '/api/v1/dashboard';
@@ -46,7 +47,7 @@ export async function fetchSagaGraph(sagaId: string): Promise<SagaGraphDto> {
 export async function executeIntervention(
   sagaId: string,
   request: OperatorInterventionRequest
-): Promise<OperatorInterventionResult> {
+): Promise<OperatorInterventionResult | PendingApprovalSubmissionDto> {
   const response = await fetch(`${BASE_URL}/sagas/${sagaId}/intervene`, {
     method: 'POST',
     headers: {

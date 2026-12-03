@@ -18,6 +18,7 @@ import {
   RetentionSummaryDto,
   OutboxLeaseReclaimResult,
 } from '../../types/cluster';
+import { isPendingApprovalSubmission } from '../../types/governance';
 import {
   fetchClusterNodes,
   fetchLeaderStatus,
@@ -90,8 +91,14 @@ export const ClusterTopologyDashboard: React.FC<ClusterTopologyDashboardProps> =
         operatorId,
         justification,
       });
-      setRetention(result);
-      setRetentionFeedback(`Pruning completed! Total pruned records: ${result.totalPrunedRecords}`);
+      if (isPendingApprovalSubmission(result)) {
+        setRetentionFeedback(
+          `Queued under Four-Eyes Dual-Control (Approval ID: ${result.approvalId}). Awaiting distinct admin co-sign.`
+        );
+      } else {
+        setRetention(result);
+        setRetentionFeedback(`Pruning completed! Total pruned records: ${result.totalPrunedRecords}`);
+      }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Retention trigger failed';
       setRetentionFeedback(`Error: ${message}`);

@@ -99,6 +99,20 @@ deltaflow:
       default-rate: ${DELTAFLOW_RATE_LIMIT_DEFAULT_RATE:100}
       # Maximum burst token capacity per tenant partition
       default-burst: ${DELTAFLOW_RATE_LIMIT_DEFAULT_BURST:200}
+  governance:
+    four-eyes:
+      # When true, critical manual interventions and retention purges require independent second-admin approval
+      enabled: ${DELTAFLOW_FOUR_EYES_ENABLED:false}
+      # SLA deadline window in minutes before pending approval requests expire
+      expiration-minutes: ${DELTAFLOW_FOUR_EYES_EXPIRATION_MINUTES:60}
+  replay-scheduler:
+    enabled: ${DELTAFLOW_REPLAY_SCHEDULER_ENABLED:true}
+    poll-interval-ms: ${DELTAFLOW_REPLAY_SCHEDULER_POLL_MS:15000}
+    base-backoff-ms: ${DELTAFLOW_REPLAY_SCHEDULER_BASE_BACKOFF_MS:5000}
+    max-backoff-ms: ${DELTAFLOW_REPLAY_SCHEDULER_MAX_BACKOFF_MS:300000}
+    max-attempts: ${DELTAFLOW_REPLAY_SCHEDULER_MAX_ATTEMPTS:3}
+    jitter-ratio: ${DELTAFLOW_REPLAY_SCHEDULER_JITTER_RATIO:0.2}
+    batch-size: ${DELTAFLOW_REPLAY_SCHEDULER_BATCH_SIZE:25}
 
 server:
   port: 8080

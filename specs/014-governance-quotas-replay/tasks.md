@@ -17,8 +17,8 @@
 
 **Purpose**: Establish database schema migration and backend/frontend package structure.
 
-- [ ] T001 Create Flyway migration defining `tenant_quota_policies`, `governance_approval_requests`, `replay_scheduler_state`, and retry metadata columns/partial indexes on `outbox_events` and `webhook_ingress_records` in `src/main/resources/db/migration/V8__governance_quotas_dlq_scheduler.sql`
-- [ ] T002 [P] Initialize backend/frontend directory structure (`io.deltaflow.governance.*`, `frontend/src/components/governance/`) in workspace
+- [X] T001 Create Flyway migration defining `tenant_quota_policies`, `governance_approval_requests`, `replay_scheduler_state`, and retry metadata columns/partial indexes on `outbox_events` and `webhook_ingress_records` in `src/main/resources/db/migration/V8__governance_quotas_dlq_scheduler.sql`
+- [X] T002 [P] Initialize backend/frontend directory structure (`io.deltaflow.governance.*`, `frontend/src/components/governance/`) in workspace
 
 ---
 
@@ -28,11 +28,11 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T003 [P] Create QuotaTier enum (`STANDARD`, `GROWTH`, `ENTERPRISE`, `CUSTOM`) with baseline defaults (`100/200`, `1000/2000`, `5000/10000`) in `src/main/java/io/deltaflow/governance/domain/QuotaTier.java`
-- [ ] T004 [P] Create GovernanceActionType enum (`SAGA_FORCE_COMPENSATE`, `SAGA_FORCE_RETRY`, `RETENTION_PURGE`, `TENANT_QUOTA_OVERRIDE`) and ApprovalStatus enum (`PENDING_APPROVAL`, `APPROVED`, `EXECUTED`, `REJECTED`, `EXPIRED`, `FAILED`) in `src/main/java/io/deltaflow/governance/domain/GovernanceActionType.java` and `src/main/java/io/deltaflow/governance/domain/ApprovalStatus.java`
-- [ ] T005 [P] Update `src/main/java/io/deltaflow/security/config/SecurityConfig.java` adding RBAC authorization rules for `/api/v1/governance/**` (`GET` permitted to `ADMIN`, `OPERATOR`, `VIEWER`; mutations restricted strictly to `ROLE_ADMIN`)
-- [ ] T006 [P] Update `src/main/java/io/deltaflow/security/api/AuthApiController.java` allowing distinct `ROLE_ADMIN` operator usernames (`admin`, `admin2`, `admin-*`) to authenticate independently for Four-Eyes co-signing
-- [ ] T007 Declare governance and replay scheduler configuration defaults (`deltaflow.governance.four-eyes.enabled: false`, `expiration-minutes: 60`, `deltaflow.replay-scheduler.enabled: true`, `base-backoff-ms: 5000`, `max-backoff-ms: 300000`, `max-attempts: 3`, `jitter-ratio: 0.2`) in `src/main/resources/application.yml`
+- [X] T003 [P] Create QuotaTier enum (`STANDARD`, `GROWTH`, `ENTERPRISE`, `CUSTOM`) with baseline defaults (`100/200`, `1000/2000`, `5000/10000`) in `src/main/java/io/deltaflow/governance/domain/QuotaTier.java`
+- [X] T004 [P] Create GovernanceActionType enum (`SAGA_FORCE_COMPENSATE`, `SAGA_FORCE_RETRY`, `RETENTION_PURGE`, `TENANT_QUOTA_OVERRIDE`) and ApprovalStatus enum (`PENDING_APPROVAL`, `APPROVED`, `EXECUTED`, `REJECTED`, `EXPIRED`, `FAILED`) in `src/main/java/io/deltaflow/governance/domain/GovernanceActionType.java` and `src/main/java/io/deltaflow/governance/domain/ApprovalStatus.java`
+- [X] T005 [P] Update `src/main/java/io/deltaflow/security/config/SecurityConfig.java` adding RBAC authorization rules for `/api/v1/governance/**` (`GET` permitted to `ADMIN`, `OPERATOR`, `VIEWER`; mutations restricted strictly to `ROLE_ADMIN`)
+- [X] T006 [P] Update `src/main/java/io/deltaflow/security/api/AuthApiController.java` allowing distinct `ROLE_ADMIN` operator usernames (`admin`, `admin2`, `admin-*`) to authenticate independently for Four-Eyes co-signing
+- [X] T007 Declare governance and replay scheduler configuration defaults (`deltaflow.governance.four-eyes.enabled: false`, `expiration-minutes: 60`, `deltaflow.replay-scheduler.enabled: true`, `base-backoff-ms: 5000`, `max-backoff-ms: 300000`, `max-attempts: 3`, `jitter-ratio: 0.2`) in `src/main/resources/application.yml`
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel.
 
@@ -46,16 +46,16 @@
 
 ### Tests for User Story 1
 
-- [ ] T008 [P] [US1] Create Testcontainers integration test in `src/test/java/io/deltaflow/governance/DynamicTenantQuotaIntegrationTest.java` verifying dynamic quota assignment (`STANDARD` vs `ENTERPRISE`), live Redis rate update without restart, `TENANT_QUOTA_UPDATED` audit log, and multi-tenant isolation
+- [X] T008 [P] [US1] Create Testcontainers integration test in `src/test/java/io/deltaflow/governance/DynamicTenantQuotaIntegrationTest.java` verifying dynamic quota assignment (`STANDARD` vs `ENTERPRISE`), live Redis rate update without restart, `TENANT_QUOTA_UPDATED` audit log, and multi-tenant isolation
 
 ### Implementation for User Story 1
 
-- [ ] T009 [P] [US1] Create `TenantQuotaPolicy` JPA entity mapping `tenant_quota_policies` (`tenantId` max 64, `tier` enum, `sustainedRate` > 0, `burstCapacity` > 0, `enabled`, `updatedBy`, `createdAt`, `updatedAt`) in `src/main/java/io/deltaflow/governance/domain/TenantQuotaPolicy.java`
-- [ ] T010 [P] [US1] Create quota DTOs (`TenantQuotaPolicyDto`, `UpdateTenantQuotaRequest`) and repository (`TenantQuotaPolicyRepository`) in `src/main/java/io/deltaflow/governance/dto/` and `src/main/java/io/deltaflow/governance/repository/TenantQuotaPolicyRepository.java`
-- [ ] T011 [US1] Implement `TenantQuotaService` in `src/main/java/io/deltaflow/governance/service/TenantQuotaService.java` persisting quota policies, publishing Redis sync metadata, updating Redisson `RRateLimiter.setRate()`, and emitting `TENANT_QUOTA_UPDATED` audit events
-- [ ] T012 [US1] Enhance `TenantRateLimiterService` in `src/main/java/io/deltaflow/security/service/TenantRateLimiterService.java` to resolve per-tenant dynamic limits from Redis policy metadata / `TenantQuotaPolicyRepository` with automatic fallback to `deltaflow.security.rate-limit.default-burst`
-- [ ] T013 [US1] Implement tenant quota REST endpoints (`GET /api/v1/governance/quotas`, `GET /api/v1/governance/quotas/{tenantId}`, `PUT /api/v1/governance/quotas/{tenantId}`) in `src/main/java/io/deltaflow/governance/api/GovernanceApiController.java`
-- [ ] T014 [US1] Execute and verify dynamic tenant quota integration test via `mvn test -Dtest=DynamicTenantQuotaIntegrationTest -B`
+- [X] T009 [P] [US1] Create `TenantQuotaPolicy` JPA entity mapping `tenant_quota_policies` (`tenantId` max 64, `tier` enum, `sustainedRate` > 0, `burstCapacity` > 0, `enabled`, `updatedBy`, `createdAt`, `updatedAt`) in `src/main/java/io/deltaflow/governance/domain/TenantQuotaPolicy.java`
+- [X] T010 [P] [US1] Create quota DTOs (`TenantQuotaPolicyDto`, `UpdateTenantQuotaRequest`) and repository (`TenantQuotaPolicyRepository`) in `src/main/java/io/deltaflow/governance/dto/` and `src/main/java/io/deltaflow/governance/repository/TenantQuotaPolicyRepository.java`
+- [X] T011 [US1] Implement `TenantQuotaService` in `src/main/java/io/deltaflow/governance/service/TenantQuotaService.java` persisting quota policies, publishing Redis sync metadata, updating Redisson `RRateLimiter.setRate()`, and emitting `TENANT_QUOTA_UPDATED` audit events
+- [X] T012 [US1] Enhance `TenantRateLimiterService` in `src/main/java/io/deltaflow/security/service/TenantRateLimiterService.java` to resolve per-tenant dynamic limits from Redis policy metadata / `TenantQuotaPolicyRepository` with automatic fallback to `deltaflow.security.rate-limit.default-burst`
+- [X] T013 [US1] Implement tenant quota REST endpoints (`GET /api/v1/governance/quotas`, `GET /api/v1/governance/quotas/{tenantId}`, `PUT /api/v1/governance/quotas/{tenantId}`) in `src/main/java/io/deltaflow/governance/api/GovernanceApiController.java`
+- [X] T014 [US1] Execute and verify dynamic tenant quota integration test via `mvn test -Dtest=DynamicTenantQuotaIntegrationTest -B`
 
 **Checkpoint**: User Story 1 is fully functional and independently verified as MVP.
 
@@ -69,16 +69,16 @@
 
 ### Tests for User Story 2
 
-- [ ] T015 [P] [US2] Create Testcontainers integration test in `src/test/java/io/deltaflow/governance/FourEyesGovernanceIntegrationTest.java` verifying 202 pending queuing, self-approval block (HTTP 403), co-signed execution via second `ROLE_ADMIN`, concurrent co-sign safety, rejection, and SLA expiry
+- [X] T015 [P] [US2] Create Testcontainers integration test in `src/test/java/io/deltaflow/governance/FourEyesGovernanceIntegrationTest.java` verifying 202 pending queuing, self-approval block (HTTP 403), co-signed execution via second `ROLE_ADMIN`, concurrent co-sign safety, rejection, and SLA expiry
 
 ### Implementation for User Story 2
 
-- [ ] T016 [P] [US2] Create `GovernanceApprovalRequest` JPA entity mapping `governance_approval_requests` (`approvalId` UUID, `actionType`, `targetId`, `payloadJson` JSONB, `justification` max 512, `requestedBy`, `approvedBy`, `status`, `expiresAt`, `version`) in `src/main/java/io/deltaflow/governance/domain/GovernanceApprovalRequest.java`
-- [ ] T017 [P] [US2] Create governance approval DTOs (`GovernanceApprovalDto`, `CreateApprovalRequestDto`, `ApprovalDecisionRequest`) and `GovernanceApprovalRepository` (including `@Lock(LockModeType.PESSIMISTIC_WRITE)` `findByIdForUpdate`) in `src/main/java/io/deltaflow/governance/dto/` and `src/main/java/io/deltaflow/governance/repository/GovernanceApprovalRepository.java`
-- [ ] T018 [US2] Implement `GovernanceApprovalService` in `src/main/java/io/deltaflow/governance/service/GovernanceApprovalService.java` using exhaustive `switch` dispatch across `GovernanceActionType`, enforcing `requestedBy != approvedBy`, SLA expiration sweeps, `PESSIMISTIC_WRITE` execution locking, SSE broadcasts, and immutable audit logging
-- [ ] T019 [P] [US2] Wire conditional Four-Eyes interception (`deltaflow.governance.four-eyes.enabled`) returning HTTP 202 Accepted when enabled into `src/main/java/io/deltaflow/dashboard/api/DashboardApiController.java` (`/sagas/{sagaId}/intervene`) and `src/main/java/io/deltaflow/cluster/api/ClusterApiController.java` (`/retention/trigger`)
-- [ ] T020 [US2] Add approval workflow REST endpoints (`GET /api/v1/governance/approvals`, `POST /api/v1/governance/approvals`, `POST /api/v1/governance/approvals/{approvalId}/approve`, `POST /api/v1/governance/approvals/{approvalId}/reject`) to `src/main/java/io/deltaflow/governance/api/GovernanceApiController.java`
-- [ ] T021 [US2] Execute and verify Four-Eyes governance integration test via `mvn test -Dtest=FourEyesGovernanceIntegrationTest -B`
+- [X] T016 [P] [US2] Create `GovernanceApprovalRequest` JPA entity mapping `governance_approval_requests` (`approvalId` UUID, `actionType`, `targetId`, `payloadJson` JSONB, `justification` max 512, `requestedBy`, `approvedBy`, `status`, `expiresAt`, `version`) in `src/main/java/io/deltaflow/governance/domain/GovernanceApprovalRequest.java`
+- [X] T017 [P] [US2] Create governance approval DTOs (`GovernanceApprovalDto`, `CreateApprovalRequestDto`, `ApprovalDecisionRequest`) and `GovernanceApprovalRepository` (including `@Lock(LockModeType.PESSIMISTIC_WRITE)` `findByIdForUpdate`) in `src/main/java/io/deltaflow/governance/dto/` and `src/main/java/io/deltaflow/governance/repository/GovernanceApprovalRepository.java`
+- [X] T018 [US2] Implement `GovernanceApprovalService` in `src/main/java/io/deltaflow/governance/service/GovernanceApprovalService.java` using exhaustive `switch` dispatch across `GovernanceActionType`, enforcing `requestedBy != approvedBy`, SLA expiration sweeps, `PESSIMISTIC_WRITE` execution locking, SSE broadcasts, and immutable audit logging
+- [X] T019 [P] [US2] Wire conditional Four-Eyes interception (`deltaflow.governance.four-eyes.enabled`) returning HTTP 202 Accepted when enabled into `src/main/java/io/deltaflow/dashboard/api/DashboardApiController.java` (`/sagas/{sagaId}/intervene`) and `src/main/java/io/deltaflow/cluster/api/ClusterApiController.java` (`/retention/trigger`)
+- [X] T020 [US2] Add approval workflow REST endpoints (`GET /api/v1/governance/approvals`, `POST /api/v1/governance/approvals`, `POST /api/v1/governance/approvals/{approvalId}/approve`, `POST /api/v1/governance/approvals/{approvalId}/reject`) to `src/main/java/io/deltaflow/governance/api/GovernanceApiController.java`
+- [X] T021 [US2] Execute and verify Four-Eyes governance integration test via `mvn test -Dtest=FourEyesGovernanceIntegrationTest -B`
 
 **Checkpoint**: User Stories 1 and 2 are both functional and independently verified.
 
@@ -92,16 +92,16 @@
 
 ### Tests for User Story 3
 
-- [ ] T022 [P] [US3] Create Testcontainers integration test in `src/test/java/io/deltaflow/governance/AutomatedDlqReplaySchedulerIntegrationTest.java` verifying automated outbox dead-letter replay, failed webhook recovery, backoff ceiling exhaustion, and pause/resume controls
+- [X] T022 [P] [US3] Create Testcontainers integration test in `src/test/java/io/deltaflow/governance/AutomatedDlqReplaySchedulerIntegrationTest.java` verifying automated outbox dead-letter replay, failed webhook recovery, backoff ceiling exhaustion, and pause/resume controls
 
 ### Implementation for User Story 3
 
-- [ ] T023 [P] [US3] Create `ReplaySchedulerState` entity (`schedulerId`, `paused`, `pausedBy`, `pauseReason`, `totalAutoReplayed`, `totalExhausted`), DTOs (`ReplaySchedulerStatusDto`, `ReplaySchedulerPauseRequest`, `ReplayCycleResultDto`), and `ReplaySchedulerStateRepository` in `src/main/java/io/deltaflow/governance/`
-- [ ] T024 [P] [US3] Extend `OutboxEvent.java` (`autoRetryCount`, `nextAutoRetryAt`, `autoRetryExhausted`) and `OutboxEventRepository.java` (due `DEAD_LETTER` query with `PESSIMISTIC_WRITE` + `SKIP LOCKED`) in `src/main/java/io/deltaflow/outbox/`
-- [ ] T025 [P] [US3] Extend `WebhookIngressRecord.java` (`payloadJson`, `autoRetryCount`, `nextAutoRetryAt`, `autoRetryExhausted`), `WebhookIngressRepository.java`, and `WebhookIngressController.java` (preserving `payloadJson` when saving failed deliveries) in `src/main/java/io/deltaflow/saga/`
-- [ ] T026 [US3] Implement `AutomatedDeadLetterReplayScheduler` in `src/main/java/io/deltaflow/governance/service/AutomatedDeadLetterReplayScheduler.java` coordinating via `ClusterLeaderElectionService`, respecting shared `ReplaySchedulerState.paused`, checking Resilience4j `CircuitBreakerRegistry`, computing jittered exponential backoff, executing bounded retries, and emitting audit/SSE events
-- [ ] T027 [US3] Add DLQ replay scheduler endpoints (`GET /api/v1/governance/dlq-scheduler/status`, `POST /api/v1/governance/dlq-scheduler/pause`, `POST /api/v1/governance/dlq-scheduler/resume`, `POST /api/v1/governance/dlq-scheduler/run-now`) to `src/main/java/io/deltaflow/governance/api/GovernanceApiController.java`
-- [ ] T028 [US3] Execute and verify automated DLQ replay integration test via `mvn test -Dtest=AutomatedDlqReplaySchedulerIntegrationTest -B`
+- [X] T023 [P] [US3] Create `ReplaySchedulerState` entity (`schedulerId`, `paused`, `pausedBy`, `pauseReason`, `totalAutoReplayed`, `totalExhausted`), DTOs (`ReplaySchedulerStatusDto`, `ReplaySchedulerPauseRequest`, `ReplayCycleResultDto`), and `ReplaySchedulerStateRepository` in `src/main/java/io/deltaflow/governance/`
+- [X] T024 [P] [US3] Extend `OutboxEvent.java` (`autoRetryCount`, `nextAutoRetryAt`, `autoRetryExhausted`) and `OutboxEventRepository.java` (due `DEAD_LETTER` query with `PESSIMISTIC_WRITE` + `SKIP LOCKED`) in `src/main/java/io/deltaflow/outbox/`
+- [X] T025 [P] [US3] Extend `WebhookIngressRecord.java` (`payloadJson`, `autoRetryCount`, `nextAutoRetryAt`, `autoRetryExhausted`), `WebhookIngressRepository.java`, and `WebhookIngressController.java` (preserving `payloadJson` when saving failed deliveries) in `src/main/java/io/deltaflow/saga/`
+- [X] T026 [US3] Implement `AutomatedDeadLetterReplayScheduler` in `src/main/java/io/deltaflow/governance/service/AutomatedDeadLetterReplayScheduler.java` coordinating via `ClusterLeaderElectionService`, respecting shared `ReplaySchedulerState.paused`, checking Resilience4j `CircuitBreakerRegistry`, computing jittered exponential backoff, executing bounded retries, and emitting audit/SSE events
+- [X] T027 [US3] Add DLQ replay scheduler endpoints (`GET /api/v1/governance/dlq-scheduler/status`, `POST /api/v1/governance/dlq-scheduler/pause`, `POST /api/v1/governance/dlq-scheduler/resume`, `POST /api/v1/governance/dlq-scheduler/run-now`) to `src/main/java/io/deltaflow/governance/api/GovernanceApiController.java`
+- [X] T028 [US3] Execute and verify automated DLQ replay integration test via `mvn test -Dtest=AutomatedDlqReplaySchedulerIntegrationTest -B`
 
 **Checkpoint**: User Stories 1, 2, and 3 are complete and independently verified.
 
@@ -115,10 +115,10 @@
 
 ### Implementation for User Story 4
 
-- [ ] T029 [P] [US4] Define TypeScript governance interfaces (`TenantQuotaPolicyDto`, `GovernanceApprovalDto`, `ReplaySchedulerStatusDto`, `ReplayCycleResultDto`, `PendingApprovalResponse`) in `frontend/src/types/governance.ts` and API client functions in `frontend/src/services/governanceApi.ts`
-- [ ] T030 [US4] Create `GovernanceDashboard` React view in `frontend/src/components/governance/GovernanceDashboard.tsx` providing Pending Approvals queue (self-approval lock indicator, Approve/Reject actions), Tenant Quota Tier editor, and Automated DLQ Replay Pause/Resume card
-- [ ] T031 [P] [US4] Update `frontend/src/components/intervention/InterventionModal.tsx` and `frontend/src/components/cluster/ClusterTopologyDashboard.tsx` to display clear confirmation banners when actions queue as HTTP 202 `PENDING_APPROVAL` under Four-Eyes governance
-- [ ] T032 [US4] Wire the new `Governance & Quotas` tab into `frontend/src/App.tsx` and verify clean production compilation via `cd frontend && npm run build`
+- [X] T029 [P] [US4] Define TypeScript governance interfaces (`TenantQuotaPolicyDto`, `GovernanceApprovalDto`, `ReplaySchedulerStatusDto`, `ReplayCycleResultDto`, `PendingApprovalResponse`) in `frontend/src/types/governance.ts` and API client functions in `frontend/src/services/governanceApi.ts`
+- [X] T030 [US4] Create `GovernanceDashboard` React view in `frontend/src/components/governance/GovernanceDashboard.tsx` providing Pending Approvals queue (self-approval lock indicator, Approve/Reject actions), Tenant Quota Tier editor, and Automated DLQ Replay Pause/Resume card
+- [X] T031 [P] [US4] Update `frontend/src/components/intervention/InterventionModal.tsx` and `frontend/src/components/cluster/ClusterTopologyDashboard.tsx` to display clear confirmation banners when actions queue as HTTP 202 `PENDING_APPROVAL` under Four-Eyes governance
+- [X] T032 [US4] Wire the new `Governance & Quotas` tab into `frontend/src/App.tsx` and verify clean production compilation via `cd frontend && npm run build`
 
 **Checkpoint**: All four user stories complete and integrated cleanly across backend and frontend.
 
@@ -128,9 +128,9 @@
 
 **Purpose**: Container orchestration harmonization, full 119+ test regression check, and quickstart validation.
 
-- [ ] T033 [P] Update `docker-compose.yml` adding `DELTAFLOW_FOUR_EYES_ENABLED`, `DELTAFLOW_FOUR_EYES_EXPIRATION_MINUTES`, and `DELTAFLOW_REPLAY_SCHEDULER_ENABLED` environment bindings under `deltaflow-backend`
-- [ ] T034 Execute full Maven regression test suite `mvn test -B` verifying zero regression across all 119 existing Testcontainers integration tests plus newly added governance suites
-- [ ] T035 Run quickstart validation scenarios 1 through 5 per `specs/014-governance-quotas-replay/quickstart.md`
+- [X] T033 [P] Update `docker-compose.yml` adding `DELTAFLOW_FOUR_EYES_ENABLED`, `DELTAFLOW_FOUR_EYES_EXPIRATION_MINUTES`, and `DELTAFLOW_REPLAY_SCHEDULER_ENABLED` environment bindings under `deltaflow-backend`
+- [X] T034 Execute full Maven regression test suite `mvn test -B` verifying zero regression across all 119 existing Testcontainers integration tests plus newly added governance suites
+- [X] T035 Run quickstart validation scenarios 1 through 5 per `specs/014-governance-quotas-replay/quickstart.md`
 
 ---
 

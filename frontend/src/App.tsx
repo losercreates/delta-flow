@@ -8,6 +8,7 @@ import {
   Filter,
   Flame,
   Server,
+  ShieldCheck,
 } from 'lucide-react';
 import { SagaGraphDto, SagaSummaryDto, TelemetrySummaryDto } from './types/dashboard';
 import { fetchSagaGraph, fetchSagas, fetchTelemetry } from './services/dashboardApi';
@@ -18,10 +19,11 @@ import { SagaFlowDag } from './components/dag/SagaFlowDag';
 import { IdempotencyInspector } from './components/forensics/IdempotencyInspector';
 import { ChaosControlDashboard } from './components/chaos/ChaosControlDashboard';
 import { ClusterTopologyDashboard } from './components/cluster/ClusterTopologyDashboard';
+import { GovernanceDashboard } from './components/governance/GovernanceDashboard';
 import { AuthProvider } from './context/AuthContext';
 import { OperatorLoginModal } from './components/auth/OperatorLoginModal';
 
-type ActiveTab = 'dag' | 'idempotency' | 'chaos' | 'cluster';
+type ActiveTab = 'dag' | 'idempotency' | 'chaos' | 'cluster' | 'governance';
 
 const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dag');
@@ -188,6 +190,18 @@ const AppContent: React.FC = () => {
             <Server className="w-4 h-4 text-amber-400" />
             Cluster & HA
           </button>
+
+          <button
+            onClick={() => setActiveTab('governance')}
+            className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold border-b-2 transition-all ${
+              activeTab === 'governance'
+                ? 'border-primary-500 text-primary-400'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            Governance & Quotas
+          </button>
         </div>
 
         <div className="text-[11px] font-mono text-slate-500">
@@ -321,9 +335,13 @@ const AppContent: React.FC = () => {
           <main className="flex-1 h-full overflow-hidden">
             <ChaosControlDashboard />
           </main>
-        ) : (
+        ) : activeTab === 'cluster' ? (
           <main className="flex-1 h-full overflow-y-auto p-6 bg-slate-950">
             <ClusterTopologyDashboard lastEventTimestamp={lastEventTimestamp} />
+          </main>
+        ) : (
+          <main className="flex-1 h-full overflow-y-auto p-6 bg-slate-950">
+            <GovernanceDashboard lastEventTimestamp={lastEventTimestamp} />
           </main>
         )}
       </div>

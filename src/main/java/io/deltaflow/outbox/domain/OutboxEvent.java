@@ -55,6 +55,15 @@ public class OutboxEvent {
     @Column(name = "claimed_by_worker", length = 128)
     private String claimedByWorker;
 
+    @Column(name = "auto_retry_count", nullable = false)
+    private int autoRetryCount = 0;
+
+    @Column(name = "next_auto_retry_at")
+    private Instant nextAutoRetryAt;
+
+    @Column(name = "auto_retry_exhausted", nullable = false)
+    private boolean autoRetryExhausted = false;
+
     public OutboxEvent() {
     }
 
@@ -207,6 +216,30 @@ public class OutboxEvent {
         this.status = OutboxStatus.DEAD_LETTER.name();
         this.errorDetails = reason;
         this.leaseExpiresAt = null;
+    }
+
+    public int getAutoRetryCount() {
+        return autoRetryCount;
+    }
+
+    public void setAutoRetryCount(int autoRetryCount) {
+        this.autoRetryCount = autoRetryCount;
+    }
+
+    public Instant getNextAutoRetryAt() {
+        return nextAutoRetryAt;
+    }
+
+    public void setNextAutoRetryAt(Instant nextAutoRetryAt) {
+        this.nextAutoRetryAt = nextAutoRetryAt;
+    }
+
+    public boolean isAutoRetryExhausted() {
+        return autoRetryExhausted;
+    }
+
+    public void setAutoRetryExhausted(boolean autoRetryExhausted) {
+        this.autoRetryExhausted = autoRetryExhausted;
     }
 }
 

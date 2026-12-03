@@ -223,6 +223,8 @@ public class DashboardService {
         event.setStatus("PENDING");
         event.setRetryCount(0);
         event.setErrorDetails(null);
+        event.setAutoRetryExhausted(false);
+        event.setNextAutoRetryAt(null);
         io.deltaflow.outbox.domain.OutboxEvent saved = outboxEventRepository.save(event);
 
         if (eventBroadcaster != null) {
