@@ -1,388 +1,205 @@
 # DeltaFlow
 
-> **Distributed Idempotency & Saga Orchestrator for Financial APIs**
+> **Distributed Idempotency, Transactional Saga Orchestrator & Financial Governance Engine**
 
 [![Java](https://img.shields.io/badge/Java-21%20LTS-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io/)
+[![Redpanda](https://img.shields.io/badge/Kafka-Redpanda-E31C3D?style=flat&logo=apachekafka&logoColor=white)](https://redpanda.com/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev/)
+[![Helm](https://img.shields.io/badge/Kubernetes-Helm%20v3-0F1689?style=flat&logo=helm&logoColor=white)](charts/deltaflow/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
-DeltaFlow is a high-consistency coordination proxy and transactional saga orchestrator engineered to guarantee **exactly-once execution** and **durable forward progression** for distributed payment processing and financial transfers.
+DeltaFlow is a high-consistency coordination proxy, transactional saga orchestrator, and financial governance platform engineered to guarantee **exactly-once execution**, **durable backward compensation**, and **zero double-spend** for distributed financial APIs.
+
+---
+
+## Table of Contents
+
+- [The Problem](#the-problem)
+- [Architecture](#architecture)
+- [Key Capabilities](#key-capabilities)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+- [Kubernetes Deployment (Helm)](#kubernetes-deployment-helm)
+- [Configuration Reference](#configuration-reference)
+- [Testing & Verification](#testing--verification)
+- [Documentation & Community](#documentation--community)
 
 ---
 
 ## The Problem
 
-Distributed financial systems and microservice architectures frequently encounter partial failures:
-- **Duplicate Debits**: A payment request times out over the network while the debit succeeds remotely. An impatient client or automated gateway retries, double-charging the customer.
-- **Payload Tampering / Key Collision**: A client reuses an `Idempotency-Key` but alters the payload (e.g. changing transaction amount or recipient account).
-- **In-Flight Contention**: Rapid concurrent requests with the identical idempotency key arrive within milliseconds, creating race conditions across worker nodes.
-- **Unrecorded Step Intent**: A service crashes while dispatching a payment step. Without a Write-Ahead Log (WAL), the system cannot determine if the outbound call was initiated.
-- **Stranded States & Zombie Steps**: Worker processes crash mid-transaction, leaving distributed locks permanently orphaned.
+Distributed financial systems and payment gateways routinely encounter partial failures:
+- **Duplicate Debits**: A payment request times out over the network while the debit succeeds remotely, and client retries double-charge the customer.
+- **Payload Tampering**: A client reuses an `Idempotency-Key` with an altered payload (e.g., modified amount or destination account).
+- **In-Flight Contention & Zombie Workers**: Concurrent retries race across worker nodes, or a crashed worker's delayed response arrives after compensation has already settled.
+- **Noisy-Neighbor Overload**: High-volume tenant bursts starve other institutional clients sharing the same control plane.
+- **Unilateral Operational Risk**: Manual state overrides or bulk data purges lack dual-control separation of duties.
 
-DeltaFlow combines a high-speed distributed idempotency gate with a relational Write-Ahead Log (WAL) saga engine, providing deterministic multi-step transaction coordination with zero proprietary DSLs.
+DeltaFlow resolves these with a dual-stage idempotency gate, a relational Write-Ahead Log (WAL) saga engine, monotonic zombie fencing, distributed multi-tier rate limiting, and Four-Eyes governance—all without proprietary XML/YAML DSLs.
 
 ---
 
-## Core Architecture
+## Architecture
 
 ```mermaid
-flowchart TD
-    Client["Client / API Gateway"] -->|"POST /api/v1/transfers<br/>[Idempotency-Key, Payload]"| Filter["IdempotencyFilter"]
-    
-    subgraph Gate ["1. Distributed Idempotency Gate"]
-        Filter --> Hasher["PayloadHasher<br/>(SHA-256 Digest)"]
-        Hasher --> GateCoord["IdempotencyCoordinator"]
-        
-        GateCoord <-->|"Primary Distributed Lock"| Redis[("Redis 7<br/>Redisson RLock")]
-        GateCoord <-->|"Pessimistic Fallback"| PG_Lock[("PostgreSQL 16<br/>PESSIMISTIC_WRITE")]
-    end
-    
-    GateCoord -->|"Cache Hit (RESOLVED)"| ReturnCached["Return Cached Response<br/>[Idempotency-Status: CACHED]"]
-    ReturnCached --> Client
-    
-    GateCoord -->|"Lock Acquired (PROCESSING)"| SagaEng["2. Saga Coordinator Engine"]
-    
-    subgraph SagaEngine ["Declarative Saga Coordinator & WAL Engine"]
-        SagaEng --> WAL_Init["WAL: Record Saga Pending/Executing"]
-        WAL_Init --> WAL_Store[("PostgreSQL 16<br/>saga_instances & saga_steps")]
-        
-        WAL_Init --> Step1["Step 1: Debit Account"]
-        Step1 -->|"WAL Intent (REQUIRES_NEW)"| WAL_Store
-        Step1 -->|"Outbound Call"| DebitSvc["Debit Service"]
-        DebitSvc -->|"WAL Step Completed"| WAL_Store
-        
-        Step1 --> Step2["Step 2: Credit Account"]
-        Step2 -->|"WAL Intent (REQUIRES_NEW)"| WAL_Store
-        Step2 -->|"Outbound Call"| CreditSvc["Credit Service"]
-        CreditSvc -->|"WAL Step Completed"| WAL_Store
-        
-        Step2 --> Step3["Step 3: Post Ledger Entry"]
-        Step3 -->|"WAL Intent (REQUIRES_NEW)"| WAL_Store
-        Step3 -->|"Outbound Call"| LedgerSvc["Ledger Service"]
-        LedgerSvc -->|"WAL Step Completed"| WAL_Store
-        
-        Step3 --> Finalize["WAL: Complete Saga"]
-        Finalize --> WAL_Store
-    end
-    
-    Finalize -->|"Save Resolved Result"| GateCoord
-    GateCoord --> ReturnDirect["Return Response<br/>[Idempotency-Status: DIRECT]"]
-    ReturnDirect --> Client
+flowchart LR
+    Client["Client / Operator"] -->|"JWT / X-API-Key"| Sec["Spring Security 6<br/>RBAC & Auth"]
+    Sec --> Rate["Redis Token-Bucket<br/>Multi-Tier Quotas"]
+    Rate --> Gate["Idempotency Gate<br/>(SHA-256 + 2-Phase Lock)"]
+
+    Gate -->|"CACHED (RESOLVED)"| Client
+    Gate -->|"ACQUIRED (PROCESSING)"| Saga["Saga Coordinator<br/>(PostgreSQL WAL)"]
+
+    Saga -->|"REQUIRES_NEW"| PrimaryDB[("PostgreSQL Primary<br/>WAL & Locks")]
+    Saga --> Outbox["Transactional Outbox<br/>(Kafka / Redpanda)"]
+    Saga --> Audit["Chained Hash Audit<br/>(PCI-DSS Masked)"]
+
+    ReadAPI["Forensics / DAG / Audit"] -->|"@Transactional(readOnly)"| ReplicaDB[("PostgreSQL Read Replica<br/>Auto-Failover to Primary")]
+    PrimaryDB -.->|"Replication"| ReplicaDB
+
+    Leader["Redis Leader Election<br/>(Standalone / Sentinel / Cluster)"] -.-> Reaper["Lease Reaper &<br/>Auto DLQ Replay"]
+    UI["React 18 Operator Console<br/>(XYFlow DAG, SSE, Governance)"] <-->|"Unbuffered SSE / REST"| Saga
 ```
 
 ---
 
 ## Key Capabilities
 
-1. **Relational Write-Ahead Log (WAL) Journaling**:
-   - Every step's intent and request payload are durably committed to PostgreSQL (`Propagation.REQUIRES_NEW`) *prior* to outbound remote execution.
-   - Preserves complete step execution records in `saga_steps` (request/response JSONB, timestamps, lease deadlines, failure details).
-
-2. **Declarative Fluent Saga API**:
-   - Define multi-step pipelines cleanly in type-safe Java code:
-   ```java
-   SagaDefinition<TransferRequestDto, TransferResponseDto> saga = SagaBuilder
-           .<TransferRequestDto, TransferResponseDto>named("account-transfer")
-           .step("debit-step")
-               .action((ctx, req) -> debitService.debit(req.sourceAccountId(), req.amount(), ctx.getIdempotencyKey()))
-               .compensate((ctx, req) -> debitService.compensateDebit(req.sourceAccountId(), req.amount(), ctx.getIdempotencyKey()))
-           .step("credit-step")
-               .action((ctx, req) -> creditService.credit(req.targetAccountId(), req.amount(), ctx.getIdempotencyKey()))
-               .compensate((ctx, req) -> creditService.compensateCredit(req.targetAccountId(), req.amount(), ctx.getIdempotencyKey()))
-           .step("ledger-step")
-               .action((ctx, req) -> ledgerService.recordEntry(
-                       ctx.getStepResult("debit-step", DebitResult.class).debitId(),
-                       ctx.getStepResult("credit-step", CreditResult.class).creditId(),
-                       req.amount(),
-                       req.currency()
-               ))
-           .onCompletion((ctx, req) -> new TransferResponseDto(ctx.getSagaId(), "tx_" + ctx.getIdempotencyKey(), "COMPLETED", req.amount(), req.currency(), 3, Instant.now()))
-           .build();
-   ```
-
-3. **Java 21 Sealed Lifecycle State Machines**:
-   - Saga instances and individual steps transition through sealed hierarchies (`Pending`, `Executing`, `Completed`, `Failed`, `Compensating`).
-   - Evaluated using compile-time exhaustive switch pattern matching with zero `default` catch-alls.
-
-4. **Cryptographic Payload Tampering Protection**:
-   - Incoming request payloads are hashed using SHA-256 digests.
-   - Any reuse of an existing idempotency key with an altered payload is immediately rejected with `HTTP 409 Conflict (IDEMPOTENCY_KEY_PAYLOAD_MISMATCH)`.
-
-5. **Tiered Distributed Locking**:
-   - **Primary**: Redisson distributed locking on Redis 7 with sub-millisecond lease management.
-   - **Failover**: Automatic fallback to PostgreSQL row-level pessimistic locking (`PESSIMISTIC_WRITE`).
-
-6. **Immutable Context Flow**:
-   - Downstream steps consume verified outputs from upstream steps through an immutable `SagaExecutionContext`.
-
-7. **Structured Audit Trail**:
-   - Emits immutable JSON audit log events (`SAGA_STARTED`, `STEP_EXECUTING`, `STEP_COMPLETED`, `SAGA_COMPLETED`, `STEP_FAILED`) for regulatory compliance (SOC2/PCI-DSS).
+- **Dual-Stage Idempotency Gate**: SHA-256 payload digest verification (`422` / `409` on tampering), primary Redisson distributed locking with automatic PostgreSQL `PESSIMISTIC_WRITE` fallback, and cached terminal replay (`Idempotency-Status: CACHED`).
+- **Relational WAL Saga Engine & Backward Compensation**: Commits step intent (`REQUIRES_NEW`) before external calls, executes LIFO reverse compensation on failure, enforces monotonic `fencing_token` zombie rejection, and runs startup crash recovery (`SagaRecoveryScanner`).
+- **Async Webhook Sagas**: Suspends long-running workflows (`3DS`, clearing callbacks) and resumes them via HMAC-SHA256 authenticated webhooks with anti-replay timestamp windows.
+- **Transactional Outbox & Automated DLQ Replay**: `FOR UPDATE SKIP LOCKED` outbox relay to Redpanda/Kafka with a cluster-leader-coordinated `AutomatedDeadLetterReplayScheduler` supporting jittered exponential backoff, Resilience4j circuit-breaker deferral, and pause/resume controls.
+- **Enterprise Security, RBAC & Dynamic Tenant Quotas**: Dual-mode stateless auth (JWT Bearer for operators, constant-time SHA-256 `X-API-Key` for services), role hierarchy (`ROLE_ADMIN`, `ROLE_OPERATOR`, `ROLE_VIEWER`, `ROLE_SERVICE`), and database-backed tenant quota tiers (`STANDARD`, `GROWTH`, `ENTERPRISE`, `CUSTOM`) synced live to Redis.
+- **Four-Eyes (Dual-Control) Governance**: Configurable (`deltaflow.governance.four-eyes.enabled`) separation-of-duties workflow requiring two distinct `ROLE_ADMIN` operators (`initiator != approver`) to co-sign manual saga overrides and bulk retention purges, with `PESSIMISTIC_WRITE` concurrency locking and SLA expiration.
+- **Cloud-Native Scale & High Availability**: PostgreSQL read/write split routing (`ReplicationRoutingDataSource` + `LazyConnectionDataSourceProxy`) with automatic primary failover, dynamic Redis topologies (`STANDALONE`, `SENTINEL`, `CLUSTER`), and a production Kubernetes Helm chart (`charts/deltaflow/`).
+- **Operator Management Console**: React 18 + TypeScript SPA featuring an interactive `@xyflow/react` DAG visualizer, unbuffered real-time SSE telemetry, Idempotency Inspector, Toxiproxy Chaos Injector, Cluster Topology view, and Governance & Quotas dashboard.
 
 ---
 
 ## Tech Stack
 
-| Component | Technology | Description |
+| Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Language** | Java 21 LTS | Sealed Interfaces, Pattern Matching, Record Patterns, Virtual Threads |
-| **Framework** | Spring Boot 3.3.5 | Spring Web, Spring Data JPA, Hibernate 6, Actuator, Micrometer Prometheus |
-| **Relational Storage** | PostgreSQL 16 | ACID persistence, `JSONB` journals, `PESSIMISTIC_WRITE` row locks, Flyway migrations |
-| **Distributed Cache** | Redis 7 & Redisson | High-throughput distributed locks and TTL lease management |
-| **Distributed Tracing** | OpenTelemetry & Jaeger | W3C `traceparent` context propagation, OTLP span export, Jaeger UI |
-| **Metrics & Dashboards** | Prometheus & Grafana | Micrometer Prometheus scraping (/actuator/prometheus), pre-provisioned Grafana dashboard |
-| **Operator Dashboard** | React 18, Vite & Tailwind | Modern SPA, @xyflow/react interactive DAG graph, Nginx reverse proxy |
-| **Testing** | Testcontainers 1.20 | Containerized PostgreSQL 16, Redis 7, and Toxiproxy chaos tests |
-
----
-
-## Production Packaging & Multi-Container Stack
-
-DeltaFlow includes a turnkey **Docker Compose v2** multi-container deployment orchestrating all seven services with declarative health checks, persistent volumes, and auto-provisioned dashboards.
-
-### Port Mappings & Services
-
-| Service | Container Name | Port | Description |
-| :--- | :--- | :--- | :--- |
-| **Operator Dashboard** | `deltaflow-frontend` | `3000` | React / Vite UI with live DAG graph (Nginx reverse proxy) |
-| **DeltaFlow Backend** | `deltaflow-backend` | `8080` | Spring Boot 3.3.5 / Java 21 runtime (`--enable-preview`) |
-| **Grafana** | `deltaflow-grafana` | `3001` | Pre-provisioned dashboards & PromQL visualizations |
-| **Jaeger UI** | `deltaflow-jaeger` | `16686` | Distributed W3C trace waterfall search and visualization |
-| **Prometheus** | `deltaflow-prometheus` | `9090` | Time-series metrics scraper (5s interval) |
-| **PostgreSQL 16** | `deltaflow-postgres` | `5432` | Relational WAL journal and ACID persistence |
-| **Redis 7** | `deltaflow-redis` | `6379` | High-performance distributed locks and lease manager |
+| **Runtime** | Java 21 LTS | Sealed interfaces, pattern matching, Virtual Threads, Structured Concurrency |
+| **Backend** | Spring Boot 3.3.5 | Web, Data JPA, Hibernate 6, Spring Security 6, Actuator, Micrometer |
+| **Database** | PostgreSQL 16 + Flyway | ACID WAL journals (`V1`–`V8`), `JSONB`, `PESSIMISTIC_WRITE` locks, read-replica routing |
+| **Cache & Locks** | Redis 7 & Redisson 3.37 | Distributed locks, leader election, token-bucket rate limiting (Standalone / Sentinel / Cluster) |
+| **Messaging** | Redpanda (Kafka API) | Transactional outbox domain event streaming & dead-letter topics |
+| **Resilience** | Resilience4j 2.2 | Circuit breakers, retries, and Toxiproxy chaos verification |
+| **Observability** | OpenTelemetry, Jaeger, Prometheus, Grafana | W3C `traceparent` propagation, OTLP traces, PromQL dashboards, chained SHA-256 audit logs |
+| **Frontend** | React 18, TypeScript, Vite, Tailwind, Nginx | Interactive DAG console, Governance UI, unbuffered SSE reverse proxy |
+| **Cloud-Native** | Docker Compose v2 & Helm v3 | 8-service local stack and Kubernetes manifests (HPA, PDB, SSE Ingress) |
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
-- **Java 21** or higher
-- **Maven 3.9+**
-- **Docker & Docker Compose** (for multi-container deployment & Testcontainers)
 
----
+- **Java**: OpenJDK 21 LTS
+- **Maven**: 3.9+
+- **Node.js**: 20 LTS & npm 10+ (for frontend development)
+- **Docker & Docker Compose v2** (for full stack & Testcontainers)
 
 ### Option A: One-Command Docker Compose Stack (Recommended)
 
-Start the entire 7-service ecosystem in the background:
+Launch the 8-service production stack (Backend, Frontend/Nginx, PostgreSQL, Redis, Redpanda Kafka, Jaeger, Prometheus, Grafana):
 
 ```bash
-# 1. Bring up all services with health checks and volume persistence
+# Start all services with health checks
 docker compose up -d
-# (or simply: make up)
+# (or: make up)
 
-# 2. Verify all containers report healthy status
+# Verify container health
 docker compose ps
-# (or: make ps)
 
-# 3. Run automated health & financial smoke test verification
+# Run smoke test suite
 make smoke
 ```
 
-When finished:
+| Service | Container | Port | URL |
+| :--- | :--- | :---: | :--- |
+| **Operator Console** | `deltaflow-frontend` | `3000` | `http://localhost:3000` |
+| **DeltaFlow API** | `deltaflow-backend` | `8080` | `http://localhost:8080/swagger-ui.html` |
+| **Grafana** | `deltaflow-grafana` | `3001` | `http://localhost:3001` |
+| **Jaeger UI** | `deltaflow-jaeger` | `16686` | `http://localhost:16686` |
+| **Prometheus** | `deltaflow-prometheus` | `9090` | `http://localhost:9090` |
+| **PostgreSQL 16** | `deltaflow-postgres` | `5432` | `localhost:5432` |
+| **Redis 7** | `deltaflow-redis` | `6379` | `localhost:6379` |
+| **Redpanda Kafka** | `deltaflow-kafka` | `9092` | `localhost:9092` |
+
+### Option B: Local Development
+
 ```bash
-# Gracefully stop containers
-docker compose down
-# (or stop and purge volumes: make clean)
+# 1. Start PostgreSQL & Redis
+docker compose up -d deltaflow-db deltaflow-redis
+
+# 2. Run Spring Boot backend
+mvn spring-boot:run -Dspring-boot.run.jvmArguments="--enable-preview"
+
+# 3. Run React frontend dev server
+cd frontend && npm ci && npm run dev
 ```
 
 ---
 
-### Option B: Local Development Workflow
+## Kubernetes Deployment (Helm)
 
-#### 1. Launch Infrastructure
-Start PostgreSQL and Redis:
-
-```bash
-docker run -d --name deltaflow-postgres -e POSTGRES_DB=deltaflow -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16-alpine
-docker run -d --name deltaflow-redis -p 6379:6379 redis:7-alpine
-```
-
-#### 2. Build and Run Backend
-```bash
-mvn clean spring-boot:run -Dspring-boot.run.jvmArguments="--enable-preview"
-```
-
-The service will start on `http://localhost:8080`.
-- **OpenAPI Swagger UI**: `http://localhost:8080/swagger-ui.html`
-- **Prometheus Metrics**: `http://localhost:8080/actuator/prometheus`
-- **Readiness Health Probe**: `http://localhost:8080/actuator/health/readiness`
-
----
-
-## API Usage & Verification Scenarios
-
-### Scenario 1: Execute 3-Step Account Transfer
-Submit an account transfer with a client-generated `Idempotency-Key`:
+DeltaFlow includes a production Helm chart under [`charts/deltaflow/`](charts/deltaflow/) featuring Virtual Thread JVM tuning, `HorizontalPodAutoscaler` (`autoscaling/v2`), `PodDisruptionBudget` (`policy/v1`), and dedicated unbuffered SSE `Ingress` routing.
 
 ```bash
-curl -i -X POST http://localhost:8080/api/v1/transfers \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: xfer_demo_1001" \
-  -d '{
-    "sourceAccountId": "acc_1001",
-    "targetAccountId": "acc_2002",
-    "amount": 500.00,
-    "currency": "USD"
-  }'
-```
+# Validate chart syntax and rendered manifests
+bash scripts/validate-helm-chart.sh
 
-**Response (`201 Created`, Direct Execution)**:
-```http
-HTTP/1.1 201 Created
-Idempotency-Status: DIRECT
-Content-Type: application/json
-
-{
-  "sagaId": "4a73e86f-5b6d-4ee8-809e-0129a089b031",
-  "transactionId": "tx_xfer_demo_1001",
-  "status": "COMPLETED",
-  "amount": 500.00,
-  "currency": "USD",
-  "stepsCompleted": 3,
-  "executedAt": "2026-11-10T06:45:00Z"
-}
+# Install into Kubernetes
+helm upgrade --install deltaflow charts/deltaflow \
+  --namespace deltaflow \
+  --create-namespace
 ```
 
 ---
 
-### Scenario 2: Identical Replay (Zero Downstream Execution)
-Resend the identical request with the same `Idempotency-Key`:
+## Configuration Reference
+
+Key environment overrides declared in [`src/main/resources/application.yml`](src/main/resources/application.yml) and [`docker-compose.yml`](docker-compose.yml):
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `DELTAFLOW_ENFORCE_AUTH` | `false` | Enforce strict JWT / `X-API-Key` authentication (`true` in production) |
+| `DELTAFLOW_JWT_SECRET` | *(dev 256-bit key)* | HMAC-SHA256 signing secret for operator JWTs |
+| `DELTAFLOW_RATE_LIMIT_ENABLED` | `true` | Enable distributed Redisson token-bucket rate limiting |
+| `DELTAFLOW_FOUR_EYES_ENABLED` | `false` | Require distinct second-admin approval for critical overrides & retention purges |
+| `DELTAFLOW_REPLAY_SCHEDULER_ENABLED` | `true` | Enable leader-coordinated exponential-backoff DLQ & webhook replay |
+| `DELTAFLOW_REDIS_TOPOLOGY` | `standalone` | Redis topology mode: `standalone`, `sentinel`, or `cluster` |
+| `DELTAFLOW_DATASOURCE_ROUTING_ENABLED` | `true` | Route `@Transactional(readOnly = true)` queries to configured read replicas |
+
+---
+
+## Testing & Verification
+
+All integration tests run against real containerized PostgreSQL, Redis, Redpanda, and Toxiproxy instances via **Testcontainers** (zero mocks for database, lock, or broker layers).
 
 ```bash
-curl -i -X POST http://localhost:8080/api/v1/transfers \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: xfer_demo_1001" \
-  -d '{
-    "sourceAccountId": "acc_1001",
-    "targetAccountId": "acc_2002",
-    "amount": 500.00,
-    "currency": "USD"
-  }'
-```
+# Full backend unit & Testcontainers integration suite (128 tests)
+mvn test -B
 
-**Response (`201 Created`, Served from Cache)**:
-```http
-HTTP/1.1 201 Created
-Idempotency-Status: CACHED
-Content-Type: application/json
+# Frontend TypeScript check & production bundle
+cd frontend && npm ci && npm run build
 
-{
-  "sagaId": "4a73e86f-5b6d-4ee8-809e-0129a089b031",
-  "transactionId": "tx_xfer_demo_1001",
-  "status": "COMPLETED",
-  "amount": 500.00,
-  "currency": "USD",
-  "stepsCompleted": 3,
-  "executedAt": "2026-11-10T06:45:00Z"
-}
-```
-*Returned in <10ms directly from cache with zero participant step executions.*
-
----
-
-### Scenario 3: Payload Tampering Rejection
-Submit a request using the same `Idempotency-Key` but an altered amount:
-
-```bash
-curl -i -X POST http://localhost:8080/api/v1/transfers \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: xfer_demo_1001" \
-  -d '{
-    "sourceAccountId": "acc_1001",
-    "targetAccountId": "acc_2002",
-    "amount": 9999.00,
-    "currency": "USD"
-  }'
-```
-
-**Response (`409 Conflict`)**:
-```http
-HTTP/1.1 409 Conflict
-Content-Type: application/json
-
-{
-  "errorCode": "IDEMPOTENCY_KEY_PAYLOAD_MISMATCH",
-  "message": "Payload SHA-256 digest does not match the original request for this idempotency key.",
-  "idempotencyKey": "xfer_demo_1001"
-}
+# Infrastructure & CI contract validators
+python3 scripts/validate-ci-workflow.py
+bash scripts/validate-nginx-conf.sh
+bash scripts/validate-helm-chart.sh
 ```
 
 ---
 
-### Scenario 4: Inspect WAL Journal Records
-Inspect top-level saga status and detailed step journals:
+## Documentation & Community
 
-```bash
-# Get Saga Instance Details
-curl -s http://localhost:8080/api/v1/sagas/4a73e86f-5b6d-4ee8-809e-0129a089b031
-
-# Get Write-Ahead Log Step Records
-curl -s http://localhost:8080/api/v1/sagas/4a73e86f-5b6d-4ee8-809e-0129a089b031/steps
-```
-
----
-
-### Scenario 5: Asynchronous Suspended Sagas & Cryptographic Webhook Ingress
-
-When a saga encounters a step requiring external callback (e.g. 3DS OTP verification or manual fraud review), it suspends, releases virtual threads and distributed lock leases, and enters `SUSPENDED` status.
-
-Deliver an authenticated webhook callback to resume forward execution:
-
-```bash
-# Compute timestamp and HMAC-SHA256 signature
-TIMESTAMP=$(date +%s%3N)
-BODY='{"status":"APPROVED","providerReference":"ch_3N8cXYZ","data":{"riskScore":12}}'
-SECRET="deltaflow-webhook-secret-key-default"
-SIGNATURE=$(echo -n "${TIMESTAMP}.${BODY}" | openssl dgst -sha256 -hmac "${SECRET}" | sed 's/^.* //')
-
-# Deliver signed webhook callback
-curl -i -X POST http://localhost:8080/api/v1/sagas/4a73e86f-5b6d-4ee8-809e-0129a089b031/events/3ds-verification \
-  -H "Content-Type: application/json" \
-  -H "X-Webhook-Timestamp: ${TIMESTAMP}" \
-  -H "X-Webhook-Signature: ${SIGNATURE}" \
-  -H "Idempotency-Key: cb_3ds_4a73e86f" \
-  -d "${BODY}"
-```
-
-**Response (`200 OK`)**:
-```http
-HTTP/1.1 200 OK
-Content-Type: application/json
-
-{
-  "sagaId": "4a73e86f-5b6d-4ee8-809e-0129a089b031",
-  "eventName": "3ds-verification",
-  "status": "RESUMED",
-  "processedAt": "2026-11-18T14:45:00Z"
-}
-```
-
-*If the callback deadline expires before webhook delivery, DeltaFlow's recovery scanner detects the timeout, transitions the saga to `TIMED_OUT`, and initiates automatic backward compensation in reverse LIFO order.*
-
----
-
-## Event-Driven Outbox Dispatching (Kafka / Redpanda)
-
-DeltaFlow includes pluggable domain event streaming to Kafka topics:
-- **Partitioned Topic Dispatch**: All saga events are deterministically partitioned by `sagaId` onto `deltaflow.domain-events`.
-- **W3C Distributed Tracing**: OpenTelemetry `traceparent` headers are injected directly into Kafka record headers.
-- **Dead-Letter Queue (DLQ)**: Poisoned events exceeding delivery retry budgets are automatically routed to `deltaflow.domain-events.dlq`.
-
----
-
-## Testing
-
-Run the test suite (requires Docker for Testcontainers):
-
-```bash
-mvn test
-```
-
----
-
-## License
-
-Distributed under the Apache 2.0 License. See `LICENSE` for details.
+- [Contributing Guide](CONTRIBUTING.md) — Development setup, testing standards, and pull request workflow
+- [Security Policy](SECURITY.md) — Vulnerability reporting and security architecture overview
+- [Changelog](CHANGELOG.md) — Release history across Milestones 1–14
+- [License](LICENSE) — Apache License 2.0
